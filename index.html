@@ -29,6 +29,7 @@
       <h2 id="editor-title">Add planting</h2>
       <button type="button" class="btn quiet" id="cancel">Cancel</button>
     </header>
+    <div class="preview" id="preview"></div>
     <div class="sheet-body">
       <div class="pair">
         <label>Crop<select id="crop"></select></label>
@@ -46,13 +47,9 @@
         <legend>Start seeds</legend>
         <label>Date<input id="start" type="date"></label>
         <div class="hint" id="hint-start"></div>
-        <div class="pair">
-          <label>Plants<input id="count" type="number" inputmode="numeric" min="1" step="1"></label>
-          <label>Container<select id="container"></select></label>
-        </div>
-        <label id="per-row" hidden>Plants per tray<input id="per" type="number" inputmode="numeric" min="1" step="1"></label>
-        <label class="inline">Trays used<input id="trays" type="number" inputmode="decimal" min="0" step="0.5"></label>
-        <div class="hint" id="hint-trays"></div>
+        <div id="sizes" class="sizes"></div>
+        <p class="total" id="total"></p>
+        <button type="button" class="btn" data-size="start">Add another tray size</button>
       </fieldset>
 
       <fieldset id="pot" hidden>
@@ -60,13 +57,9 @@
         <button type="button" class="btn quiet remove" data-remove="pot">Remove<span class="sr"> pot up</span></button>
         <label>Date<input id="pot-date" type="date"></label>
         <div class="hint" id="hint-pot"></div>
-        <div class="pair">
-          <label>Plants<input id="pot-count" type="number" inputmode="numeric" min="1" step="1"></label>
-          <label>Container<select id="pot-container"></select></label>
-        </div>
-        <label id="pot-per-row" hidden>Plants per tray<input id="pot-per" type="number" inputmode="numeric" min="1" step="1"></label>
-        <label class="inline">Trays used<input id="pot-trays" type="number" inputmode="decimal" min="0" step="0.5"></label>
-        <div class="hint" id="hint-pot-trays"></div>
+        <div id="pot-sizes" class="sizes"></div>
+        <p class="total" id="pot-total"></p>
+        <button type="button" class="btn" data-size="pot">Add another tray size</button>
       </fieldset>
 
       <fieldset id="harden-set" hidden>
@@ -91,7 +84,7 @@
       <button type="button" class="btn danger" id="delete" hidden>Delete planting</button>
     </div>
     <footer class="sheet-foot">
-      <div id="light" aria-live="polite"></div>
+      <div id="light" role="alert"></div>
       <button type="submit" class="btn primary">Save planting</button>
     </footer>
   </form>

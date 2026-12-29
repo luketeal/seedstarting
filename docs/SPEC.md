@@ -22,9 +22,9 @@ Both dates are always editable. Typed dates override looked-up dates.
 ## Planting timeline
 
 1. User picks a crop and sets the **transplant date**. App shows a suggested start range.
-2. User sets the **start date, plant count and container**. The plan is now complete.
+2. User sets the **start date and one or more tray sizes** (e.g. 2½ 72-cell flats plus one 50-cell flat). The plan is now complete.
 3. User may add any of these, in any combination:
-   - **Pot up**: date, new container, and plant count (defaults to the count started)
+   - **Pot up**: date and new tray sizes. Starts with the number of plants started and follows it until edited. Tray sizes already big enough stay as they are
    - **Harden off**: start date. Still uses light space
    - **Outside for good**: date. Light space is released
 
@@ -42,7 +42,8 @@ Rules:
 | Pot-up suggestion | Only when the chosen container is smaller than the crop's typical container (see Potting up). Date is halfway between start and transplant |
 | Harden-off suggestion | Start 7 days before transplant, all crops. The info panel notes that UNH suggests 1 to 2 weeks, UNH about 10 days for tomatoes, and UMaine 2 to 3 days for artichokes |
 | Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
-| Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override the plants per tray or the final tray count on any planting, e.g. ½ for a shared tray |
+| Trays and plants | Linked both ways for each tray size. Typing trays sets plants (trays × plants per tray). Typing plants sets trays, rounded up to the next half tray. Changing the container keeps whichever was typed last |
+| Tray spots per planting | Sum of trays × spots per tray across its tray sizes |
 | Light space used | From start date until outside for good, or until transplant if that was not added |
 | Trays needing light | Sum of tray spots across plantings for each day, with consecutive days at the same total merged into one date range |
 
@@ -115,7 +116,7 @@ Trays     1  2          3      4!   2
 
 ### 2. Add/edit planting
 
-Dates (date pickers), plant count, container, optional stages. Suggested dates appear as faint markers. Includes the plant info panel below.
+Dates (date pickers), tray sizes, optional stages. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. Includes the plant info panel below.
 
 ### 3. Setup
 
