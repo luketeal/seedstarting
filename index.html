@@ -31,6 +31,7 @@
     </header>
     <div class="preview" id="preview"></div>
     <div class="sheet-body">
+      <p class="copied" id="copied" role="status"></p>
       <div class="pair">
         <label>Crop<select id="crop"></select></label>
         <label>Variety <input id="variety" type="text" autocomplete="off" placeholder="Optional"></label>
@@ -93,7 +94,10 @@
     </div>
     <footer class="sheet-foot">
       <div id="light" role="alert"></div>
-      <button type="submit" class="btn primary">Save planting</button>
+      <div class="saves">
+        <button type="button" class="btn" id="copy">Save and copy</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
     </footer>
   </form>
 </dialog>

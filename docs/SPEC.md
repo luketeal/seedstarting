@@ -159,7 +159,7 @@ Trays     1  2          3      4!   2
 
 ### 2. Add/edit planting
 
-Dates (date pickers), tray sizes, optional stages. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. Includes the plant info panel below.
+Dates (date pickers), tray sizes, optional stages. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
 
 ### 3. Setup
 
