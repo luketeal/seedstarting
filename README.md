@@ -8,3 +8,5 @@ A static site with no build step. Your plan is saved in your browser only. See [
 python3 -m http.server      # open http://localhost:8000
 node --test tests/*.test.mjs
 ```
+
+Pushes run the tests. Pushes to `main` also deploy to GitHub Pages (Settings → Pages → Source: GitHub Actions).
