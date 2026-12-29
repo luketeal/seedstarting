@@ -118,10 +118,10 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--ov
 .range.over h3 { color: var(--over); }
 .range p { font-size: .9375rem; color: var(--muted); }
 
-.ask { margin: auto; width: min(22rem, calc(100% - 2rem)); height: auto; border-radius: 1rem; }
+.ask { margin: auto; width: min(22rem, calc(100% - 2rem)); height: fit-content; border-radius: 1rem; }
 dialog.ask[open] { display: grid; gap: 1rem; padding: 1.25rem; }
 
 @media (min-width: 42rem) {
-  dialog:not(.ask) { margin: auto; width: 34rem; height: auto; max-height: 90dvh; border-radius: 1rem; }
+  dialog:not(.ask) { margin: auto; width: 34rem; height: fit-content; max-height: 90dvh; border-radius: 1rem; }
   .bar { grid-template-columns: auto auto; justify-content: center; }
 }
