@@ -17,7 +17,7 @@ Static site on GitHub Pages. No accounts. Data is saved in the browser, with exp
 | Average last frost | From lookup or typed in. 50% chance of a later 32°F freeze |
 | Safe last frost | From lookup or typed in. 10% chance of a later 32°F freeze |
 
-Typed dates always override looked-up dates.
+Both dates are always editable. Typed dates override looked-up dates.
 
 ## Planting timeline
 
@@ -39,14 +39,22 @@ Rules:
 | Output | Rule |
 |---|---|
 | Start range | Transplant date minus the crop's max weeks, to transplant date minus its min weeks |
-| Pot-up suggestion | Counted forward from the start date (3 to 4 weeks, **placeholder, no good source found**) |
+| Pot-up suggestion | Only when the chosen container is smaller than the crop's typical container (see Potting up). Date is halfway between start and transplant |
 | Harden-off suggestion | Start 14 to 7 days before transplant |
 | Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
-| Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override, e.g. ½ for a shared tray |
+| Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override the plants per tray or the final tray count on any planting, e.g. ½ for a shared tray |
 | Light space used | From start date until outside for good, or until transplant if that was not added |
 | Weekly total | Each planting's highest tray count that week (Monday start), summed |
 
 The weekly total can slightly overstate a week in which one planting leaves and another arrives.
+
+## Potting up
+
+- Container size is compared by plants per tray: more plants per tray means a smaller cell. A 72-cell flat is smaller than a 50-cell flat.
+- Chosen container smaller than typical: suggest a pot-up date halfway between start and transplant.
+- Otherwise: no suggestion. The user can still add a pot-up.
+- Example: tomatoes (typical 50-cell) started in a 72-cell flat on Mar 27 for May 15 get a suggestion of Apr 20. Started in a 50-cell flat, they get none.
+- Show this note beside every pot-up: "Go by the plant, not just the date. Ready when it has at least one or two sets of true leaves and the roots hold the soil together." Source: [Seed Savers Exchange](https://seedsavers.org/potting-up-seedlings/).
 
 ## Warnings
 
@@ -67,10 +75,13 @@ The weekly total can slightly overstate a week in which one planting leaves and 
 
 ## Containers (editable, users can add their own)
 
+Standard sizes are built in. Users can add custom containers with any plants per tray, for mixed or non-standard trays.
+
 Each needs a name, plants per tray, and tray spots used (default 1). The standard is a 1020 tray, 11" × 21" actual footprint.
 
 | Container | Plants per tray |
 |---|---|
+| 36-cell insert (six 6-packs) | 36 |
 | 50-cell flat | 50 |
 | 72-cell flat | 72 |
 | 128-cell flat | 128 |
@@ -78,40 +89,44 @@ Each needs a name, plants per tray, and tray spots used (default 1). The standar
 | 3½" square pots | 18 |
 | 5¼" square pots | 8 |
 
-Source: Johnny's Selected Seeds comparison charts and product pages, read via search summaries. Check against current product pages before launch.
+Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/methods-tools-supplies/seed-starting-transplanting/domes-flats-trays-comparison-chart-pdf.html) for flats; pot counts via search summary.
 
 ## Crops (editable, users can add their own)
 
-Read directly from [Johnny's Seed-Starting Date Calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html) on 2026-12-29. Vegetables only. Set-out is relative to the frost-free date.
+Crop list from [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html), vegetables only. Timing combines Johnny's with [UNH Extension](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet): where they differ, the default range covers both. Read 2026-12-29.
 
-| Crop | Weeks before set-out | Set-out |
-|---|---|---|
-| Artichoke | 8–12 | On frost-free date |
-| Beets* | 5–6 | 2 weeks before |
-| Broccoli (standard) | 3–4 | 2 weeks before |
-| Brussels sprouts | 4–6 | 2 weeks before |
-| Cabbage | 4–6 | 4 weeks before |
-| Cauliflower | 4–6 | 2 weeks before |
-| Celery & celeriac | 10–12 | 1 week after |
-| Collards | 4–6 | 4 weeks before |
-| Cucumber | 3–4 | 1–2 weeks after |
-| Eggplant | 6–8 | 2–3 weeks after |
-| Kale | 4–6 | 4 weeks before |
-| Kohlrabi* | 4–6 | 4 weeks before |
-| Leeks | 8–10 | 2 weeks before |
-| Lettuce | 4–5 | 3–4 weeks before |
-| Melons | 3–4 | 2 weeks after |
-| Okra* | 4–6 | 2–4 weeks after |
-| Onions | 8–10 | 4 weeks before |
-| Peppers | 8 | 2 weeks after |
-| Pumpkins | 3–4 | 2 weeks after |
-| Spinach | 4–6 | 3–6 weeks before |
-| Squash | 3–4 | 2 weeks after |
-| Swiss chard | 5–6 | 2 weeks before |
-| Tomatoes | 5–6 | 1–2 weeks after |
-| Watermelon | 3–4 | 2 weeks after |
+Set-out is relative to last frost. Typical container is the flat Johnny's chart recommends, unless marked.
 
-\* Usually direct-sown, but can be started indoors.
+| Crop | Weeks before set-out | Set-out | Typical container | Sources |
+|---|---|---|---|---|
+| Artichoke | 8–12 | On last frost | 50 | Johnny's only |
+| Beets* | 5–6 | 2 weeks before | 128 ‡ | Johnny's only |
+| Broccoli | 3–6 | 2–4 weeks before | 72 | Differ: J 3–4, 2 before; UNH 4–6, 2–4 before |
+| Brussels sprouts | 4–6 | 2–4 weeks before | 72 ‡ | Differ: J 2 before; UNH 2–4 before |
+| Cabbage | 4–6 | 4 weeks before | 72 | Agree |
+| Cauliflower | 4–6 | 2 weeks before | 72 † | Agree |
+| Celery & celeriac | 10–12 | 0–1 week after | 128 ‡ | Differ: J 1 after; UNH "after last frost" |
+| Collards | 4–6 | 4 weeks before | 72 ‡ | Johnny's only |
+| Cucumber | 3–4 | 1–2 weeks after | 50 | Agree |
+| Eggplant | 6–10 | 2–3 weeks after | 50 † | Differ: J 6–8; UNH 8–10 |
+| Kale | 4–6 | 4 weeks before | 72 | Agree |
+| Kohlrabi* | 4–6 | 4 weeks before | 72 ‡ | Agree |
+| Leeks | 8–10 | 2–4 weeks before | 128 ‡ | Differ: J 2 before; UNH 4 before |
+| Lettuce | 4–5 | 3–4 weeks before | 128 | Agree |
+| Melons | 3–4 | 2 weeks after | 50 | Agree |
+| Okra* | 4–6 | 2–4 weeks after | 50 ‡ | Johnny's only |
+| Onions | 8–10 | 4 weeks before | 128 | Agree |
+| Peppers | 8–10 | 2 weeks after | 50 | Differ: J 8; UNH 8–10 |
+| Pumpkins | 3–4 | 2 weeks after | 50 ‡ | Agree |
+| Spinach | 4–6 | 3–6 weeks before | 128 ‡ | Agree |
+| Squash | 3–4 | 2 weeks after | 50 | Agree |
+| Swiss chard | 4–6 | 2 weeks before | 72 | Differ: J 5–6; UNH 4–6 |
+| Tomatoes | 5–8 | 1–2 weeks after | 50 | Differ: J 5–6; UNH 6–8 |
+| Watermelon | 3–4 | 2 weeks after | 50 † | Johnny's only |
+
+\* Johnny's: usually direct-sown, but can be started indoors.
+† From [University of Delaware](https://sites.udel.edu/weeklycropupdate/?p=24042), largest size listed.
+‡ Our guess from similar crops. No source found.
 
 ## Frost lookup
 
@@ -126,7 +141,7 @@ ZIP → coordinates (zippopotam.us) → nearby stations (ACIS `StnMeta`) → fre
 
 To-do list, planned vs. actual dates, copy last year's plan, herbs and flowers, calendar export, device sync.
 
-## Open questions
+## Assumptions
 
-1. Is "average last frost" the right match for Johnny's "frost-free date"? The page does not define it. The spec assumes yes.
-2. What pot-up timing should be the default?
+- Set-out offsets use the average last frost. UNH counts from "last frost" with mostly the same offsets as Johnny's, but neither says how cautious that date should be. UNH calls Memorial Day "a conservative estimate" for central NH. The safe date drives a separate warning, and the user can edit both.
+- Outside for good, 3 days before transplant, is a placeholder.
