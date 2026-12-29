@@ -320,12 +320,13 @@ const box = (id) => CONTAINERS.find((c) => c.id === id);
 const fullTray = (c) => ({ container: c, trays: 1, plants: c.per });
 
 function openEditor(p) {
+  $('copied').textContent = '';
   editing = p || null;
   $('editor-title').textContent = p ? 'Edit planting' : 'Add planting';
   $('delete').hidden = !p;
   fill(p || { crop: 'tomatoes', sizes: [fullTray(box('c72'))] });
   for (const el of $('form').querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
-  $('editor').showModal();
+  if (!$('editor').open) $('editor').showModal();
   refresh();
   $('form').querySelector('.sheet-body').scrollTop = 0;
   before = JSON.stringify(read());
@@ -508,8 +509,8 @@ function addSize(group) {
   row.el.scrollIntoView({ block: 'nearest' });
 }
 
-function submit(e) {
-  e.preventDefault();
+// Saves the form into the plan. Returns the planting, or null if something is missing.
+function savePlanting() {
   const v = read();
   const bad = [];
   const need = (ok, el, text) => { if (ok) el.removeAttribute('aria-invalid'); else { el.setAttribute('aria-invalid', 'true'); bad.push([el, text]); } };
@@ -535,13 +536,29 @@ function submit(e) {
     const el = bad[0][0];
     el.scrollIntoView({ block: 'center' });
     if (el.type !== 'date') el.focus({ preventScroll: true }); // focusing a date opens its picker
-    return;
+    return null;
   }
-  if (editing) state.plantings = state.plantings.map((p) => (p.id === editing.id ? { ...v, id: p.id } : p));
-  else state.plantings.push({ ...v, id: newId() });
+  const saved = { ...v, id: editing?.id || newId() };
+  if (editing) state.plantings = state.plantings.map((p) => (p.id === saved.id ? saved : p));
+  else state.plantings.push(saved);
   save();
-  $('editor').close();
   render();
+  return saved;
+}
+function submit(e) {
+  e.preventDefault();
+  if (savePlanting()) $('editor').close();
+}
+// Plantings often differ only by variety, so a copy keeps everything else.
+function saveAndCopy() {
+  const saved = savePlanting();
+  if (!saved) return;
+  openEditor();
+  fill({ ...saved, variety: '' });
+  refresh();
+  before = JSON.stringify(read());
+  $('editor-title').textContent = 'New copy';
+  $('copied').textContent = `Saved ${fullName(saved)}. This copy isn’t saved yet. Change the variety or anything else that’s different.`;
 }
 const changed = () => JSON.stringify(read()) !== before;
 async function closeEditor() {
@@ -633,6 +650,7 @@ $('form').addEventListener('click', (e) => {
   if (size) addSize(size.dataset.size);
   if (remove) { on[remove.dataset.remove] = false; refresh(); }
 });
+$('copy').onclick = saveAndCopy;
 $('cancel').onclick = closeEditor;
 $('editor').addEventListener('cancel', (e) => { if (changed()) { e.preventDefault(); closeEditor(); } });
 $('delete').onclick = async () => {
