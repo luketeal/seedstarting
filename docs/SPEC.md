@@ -40,7 +40,7 @@ Rules:
 |---|---|
 | Start range | Transplant date minus the crop's max weeks, to transplant date minus its min weeks |
 | Pot-up suggestion | Only when the chosen container is smaller than the crop's typical container (see Potting up). Date is halfway between start and transplant |
-| Harden-off suggestion | Start 14 to 7 days before transplant |
+| Harden-off suggestion | Start 14 to 7 days before transplant (UNH). Crop guides override: tomatoes about 10 days (UNH), artichokes 2 to 3 days (UMaine) |
 | Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
 | Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override the plants per tray or the final tray count on any planting, e.g. ½ for a shared tray |
 | Light space used | From start date until outside for good, or until transplant if that was not added |
@@ -54,7 +54,8 @@ The weekly total can slightly overstate a week in which one planting leaves and 
 - Chosen container smaller than typical: suggest a pot-up date halfway between start and transplant.
 - Otherwise: no suggestion. The user can still add a pot-up.
 - Example: tomatoes (typical 50-cell) started in a 72-cell flat on Mar 27 for May 15 get a suggestion of Apr 20. Started in a 50-cell flat, they get none.
-- Show this note beside every pot-up: "Go by the plant, not just the date. Ready when it has at least one or two sets of true leaves and the roots hold the soil together." Source: [Seed Savers Exchange](https://seedsavers.org/potting-up-seedlings/).
+- Show this note beside every pot-up: "Go by the plant, not just the date. Seedlings can move once they have one or two sets of true leaves." Source: UNH Chapter 10. UMaine #2751 says the same.
+- That stage may come before the halfway date, so potting up earlier than suggested gets no warning.
 
 ## Warnings
 
@@ -91,42 +92,59 @@ Each needs a name, plants per tray, and tray spots used (default 1). The standar
 
 Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/methods-tools-supplies/seed-starting-transplanting/domes-flats-trays-comparison-chart-pdf.html) for flats; pot counts via search summary.
 
+## Source priority
+
+1. UNH Extension
+2. UMaine Extension
+3. UVM Extension
+4. Johnny's Selected Seeds
+5. Other sources
+
+Applied per value, not per crop: the highest source that states a value is used as is. Ranges are not blended. Within a source, a crop-specific guide outranks a general table. Each default shows its source in the app.
+
 ## Crops (editable, users can add their own)
 
-Crop list from [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html), vegetables only. Timing combines Johnny's with [UNH Extension](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet): where they differ, the default range covers both. Read 2026-12-29.
+The crop list is the vegetables in [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html). Set-out is relative to last frost. Read 2026-12-29.
 
-Set-out is relative to last frost. Typical container is the flat Johnny's chart recommends, unless marked.
+| Crop | Weeks before set-out | Source | Set-out | Source | Typical container | Source |
+|---|---|---|---|---|---|---|
+| Artichoke | 6–12 | UMaine | After last frost | UMaine | 50 | UMaine |
+| Beets* | 5–6 | Johnny's | 2 weeks before | Johnny's | 128 | WVU |
+| Broccoli | 4–6 | UNH | 2–4 weeks before | UNH | 72 | Johnny's |
+| Brussels sprouts | 4–6 | UNH | 2–4 weeks before | UNH | 72 | Guess |
+| Cabbage | 4–6 | UNH | 4 weeks before | UNH | 72 | Johnny's |
+| Cauliflower | 4–6 | UNH | 2 weeks before | UNH | 72 | UD |
+| Celery & celeriac | 10–12 | UNH | After last frost | UNH | 128 | WVU |
+| Collards | 4–6 | Johnny's | 4 weeks before | Johnny's | 72 | WVU |
+| Cucumber* | 3–4 | UNH | 1–2 weeks after | UNH | 50 | Johnny's |
+| Eggplant | 8–10 | UNH | 2–3 weeks after | UNH | 50 | UD |
+| Kale | 4–6 | UNH | 4 weeks before | UNH | 72 | Johnny's |
+| Kohlrabi | 4–6 | UNH | 4 weeks before | UNH | 72 | Guess |
+| Leeks | 8–10 | UNH | 4 weeks before | UNH | 128 | WVU |
+| Lettuce | 4–5 | UNH | 3–4 weeks before | UNH | 128 | Johnny's |
+| Melons* | 3–4 | UNH | 2 weeks after | UNH | 50 | Johnny's |
+| Okra | 4–6 | Johnny's | 2–4 weeks after | Johnny's | 50 | Guess |
+| Onions | 8–10 | UNH | 4 weeks before | UNH | 128 | Johnny's |
+| Peppers | 8–10 | UNH | 2 weeks after | UNH | 50 | Johnny's |
+| Pumpkins* | 3–4 | UNH | 2 weeks after | UNH | 50 | WVU |
+| Spinach* | 4–6 | UNH | 3–6 weeks before | UNH | 128 | Guess |
+| Squash* | 3–4 | UNH | 2 weeks after | UNH | 50 | Johnny's |
+| Swiss chard* | 4–6 | UNH | 2 weeks before | UNH | 72 | Johnny's |
+| Tomatoes | 6–8 | UNH | 1–2 weeks after | UNH | 50 | Johnny's |
+| Watermelon* | 3–4 | Johnny's | 1–2 weeks after | UVM | 50 | UD |
 
-| Crop | Weeks before set-out | Set-out | Typical container | Sources |
-|---|---|---|---|---|
-| Artichoke | 8–12 | On last frost | 50 | Johnny's only |
-| Beets* | 5–6 | 2 weeks before | 128 ‡ | Johnny's only |
-| Broccoli | 3–6 | 2–4 weeks before | 72 | Differ: J 3–4, 2 before; UNH 4–6, 2–4 before |
-| Brussels sprouts | 4–6 | 2–4 weeks before | 72 ‡ | Differ: J 2 before; UNH 2–4 before |
-| Cabbage | 4–6 | 4 weeks before | 72 | Agree |
-| Cauliflower | 4–6 | 2 weeks before | 72 † | Agree |
-| Celery & celeriac | 10–12 | 0–1 week after | 128 ‡ | Differ: J 1 after; UNH "after last frost" |
-| Collards | 4–6 | 4 weeks before | 72 ‡ | Johnny's only |
-| Cucumber | 3–4 | 1–2 weeks after | 50 | Agree |
-| Eggplant | 6–10 | 2–3 weeks after | 50 † | Differ: J 6–8; UNH 8–10 |
-| Kale | 4–6 | 4 weeks before | 72 | Agree |
-| Kohlrabi* | 4–6 | 4 weeks before | 72 ‡ | Agree |
-| Leeks | 8–10 | 2–4 weeks before | 128 ‡ | Differ: J 2 before; UNH 4 before |
-| Lettuce | 4–5 | 3–4 weeks before | 128 | Agree |
-| Melons | 3–4 | 2 weeks after | 50 | Agree |
-| Okra* | 4–6 | 2–4 weeks after | 50 ‡ | Johnny's only |
-| Onions | 8–10 | 4 weeks before | 128 | Agree |
-| Peppers | 8–10 | 2 weeks after | 50 | Differ: J 8; UNH 8–10 |
-| Pumpkins | 3–4 | 2 weeks after | 50 ‡ | Agree |
-| Spinach | 4–6 | 3–6 weeks before | 128 ‡ | Agree |
-| Squash | 3–4 | 2 weeks after | 50 | Agree |
-| Swiss chard | 4–6 | 2 weeks before | 72 | Differ: J 5–6; UNH 4–6 |
-| Tomatoes | 5–8 | 1–2 weeks after | 50 | Differ: J 5–6; UNH 6–8 |
-| Watermelon | 3–4 | 2 weeks after | 50 † | Johnny's only |
+\* Show the note "Does not transplant well; often better direct-sown." UMaine #2410 says this of beets, chard and cucurbits. UNH's older Chapter 10 marks beets, chard and spinach "transplants not recommended", although UNH's current table gives transplant timing for spinach and chard.
 
-\* Johnny's: usually direct-sown, but can be started indoors.
-† From [University of Delaware](https://sites.udel.edu/weeklycropupdate/?p=24042), largest size listed.
-‡ Our guess from similar crops. No source found.
+Sources:
+
+- UNH: [When to Plant](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet), [Starting Plants from Seed](https://extension.unh.edu/resource/starting-plants-seed-fact-sheet), [Tomatoes](https://extension.unh.edu/resource/growing-vegetables-tomatoes-fact-sheet-1), [Chapter 10](https://extension.unh.edu/sites/default/files/migrated_unmanaged_files/Resource003548_Rep5077.pdf)
+- UMaine: [#2075 Artichokes](https://extension.umaine.edu/publications/2075e/), [#2751 Starting Seeds](https://extension.umaine.edu/publications/2751e/), [#2410 Propagation](https://extension.umaine.edu/publications/2410e/)
+- UVM: [Planting the Garden](https://www.uvm.edu/d10-files/documents/2024-10/Planting_the_Garden.pdf), [Growing Good Transplants](https://www.uvm.edu/vtvegandberry/factsheets/growingtransplants.html)
+- UD (Delaware): [transplant table](https://sites.udel.edu/weeklycropupdate/?p=24042), largest cell size listed
+- WVU (West Virginia): [transplant table](https://extension.wvu.edu/files/d/afd82393-94a4-45b9-bdfd-d763c0f0d2c6/vegetable-seeding-transplanting.pdf), **read via search summary only**; page refused direct access
+- Guess: from similar crops, no source found
+
+Not used: UVM's [Indoor Seed Sowing](https://pss.uvm.edu/ppp/pubs/oh90sowv.html) chart. The site could not be reached. Per a search summary, its weeks are for cell packs, with 2 weeks added when moving to a 4-inch pot.
 
 ## Frost lookup
 
