@@ -183,7 +183,9 @@ Each needs a name, plants per tray, and tray spots used (default 1). The standar
 
 | Container | Plants per tray |
 |---|---|
+| 24-cell flat | 24 |
 | 36-cell insert (six 6-packs) | 36 |
+| 38-cell flat | 38 |
 | 50-cell flat | 50 |
 | 72-cell flat | 72 |
 | 128-cell flat | 128 |

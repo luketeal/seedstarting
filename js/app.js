@@ -499,7 +499,7 @@ function addStage(k) {
 
 function addSize(group) {
   const used = rows[group].map((x) => x.get().container?.id);
-  const next = ['c72', 'c50', 'p350', 'c128', 'c36', 'c200', 'p525'].find((id) => !used.includes(id)) || 'c72';
+  const next = ['c72', 'c50', 'p350', 'c128', 'c38', 'c36', 'c24', 'c200', 'p525'].find((id) => !used.includes(id)) || 'c72';
   const row = sizeRow(group, fullTray(box(next)));
   rows[group].push(row);
   $(group === 'pot' ? 'pot-sizes' : 'sizes').append(row.el);
