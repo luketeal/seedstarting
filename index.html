@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a18" media="(prefers-color-scheme: dark)">
+<title>Seed Starting</title>
+<meta name="claude:search" content="Seed starting planner for vegetable gardeners. Enter transplant dates, get suggested seed-starting dates, and see a Gantt chart with how many trays need grow lights on which dates. Phone-first garden calendar and tray calculator.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <h1>Seed starting</h1>
+  <p id="banner" role="alert" hidden></p>
+  <section id="summary" aria-live="polite"></section>
+  <section id="plan" aria-label="Planting plan"></section>
+</main>
+<nav class="bar">
+  <button type="button" id="open-setup" class="btn">Setup</button>
+  <button type="button" id="add" class="btn primary">Add planting</button>
+</nav>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="form" novalidate>
+    <header class="sheet-head">
+      <h2 id="editor-title">Add planting</h2>
+      <button type="button" class="btn quiet" id="cancel">Cancel</button>
+    </header>
+    <div class="sheet-body">
+      <div class="pair">
+        <label>Crop<select id="crop"></select></label>
+        <label>Variety <input id="variety" type="text" autocomplete="off" placeholder="Optional"></label>
+      </div>
+      <label id="crop-name-row" hidden>Crop name<input id="crop-name" type="text" autocomplete="off"></label>
+
+      <fieldset>
+        <legend>Transplant</legend>
+        <label>Date<input id="transplant" type="date"></label>
+        <div class="hint" id="hint-transplant"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Start seeds</legend>
+        <label>Date<input id="start" type="date"></label>
+        <div class="hint" id="hint-start"></div>
+        <div class="pair">
+          <label>Plants<input id="count" type="number" inputmode="numeric" min="1" step="1"></label>
+          <label>Container<select id="container"></select></label>
+        </div>
+        <label id="per-row" hidden>Plants per tray<input id="per" type="number" inputmode="numeric" min="1" step="1"></label>
+        <label class="inline">Trays used<input id="trays" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <div class="hint" id="hint-trays"></div>
+      </fieldset>
+
+      <fieldset id="pot" hidden>
+        <legend>Pot up</legend>
+        <button type="button" class="btn quiet remove" data-remove="pot">Remove<span class="sr"> pot up</span></button>
+        <label>Date<input id="pot-date" type="date"></label>
+        <div class="hint" id="hint-pot"></div>
+        <div class="pair">
+          <label>Plants<input id="pot-count" type="number" inputmode="numeric" min="1" step="1"></label>
+          <label>Container<select id="pot-container"></select></label>
+        </div>
+        <label id="pot-per-row" hidden>Plants per tray<input id="pot-per" type="number" inputmode="numeric" min="1" step="1"></label>
+        <label class="inline">Trays used<input id="pot-trays" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <div class="hint" id="hint-pot-trays"></div>
+      </fieldset>
+
+      <fieldset id="harden-set" hidden>
+        <legend>Harden off</legend>
+        <button type="button" class="btn quiet remove" data-remove="harden">Remove<span class="sr"> harden off</span></button>
+        <label>Begins<input id="harden" type="date"></label>
+        <div class="hint" id="hint-harden"></div>
+      </fieldset>
+
+      <fieldset id="outside-set" hidden>
+        <legend>Outside for good</legend>
+        <button type="button" class="btn quiet remove" data-remove="outside">Remove<span class="sr"> outside for good</span></button>
+        <label>From<input id="outside" type="date"></label>
+        <div class="hint" id="hint-outside"></div>
+      </fieldset>
+
+      <div class="adders" id="adders">
+        <button type="button" class="btn" data-add="pot">Add pot up</button>
+        <button type="button" class="btn" data-add="harden">Add harden off</button>
+        <button type="button" class="btn" data-add="outside">Add outside for good</button>
+      </div>
+      <button type="button" class="btn danger" id="delete" hidden>Delete planting</button>
+    </div>
+    <footer class="sheet-foot">
+      <div id="light" aria-live="polite"></div>
+      <button type="submit" class="btn primary">Save planting</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="ranges" aria-labelledby="ranges-title">
+  <header class="sheet-head">
+    <h2 id="ranges-title">Trays under lights</h2>
+    <button type="button" class="btn quiet" data-close>Close</button>
+  </header>
+  <div class="sheet-body" id="ranges-body"></div>
+</dialog>
+
+<dialog id="setup" aria-labelledby="setup-title">
+  <header class="sheet-head">
+    <h2 id="setup-title">Setup</h2>
+    <button type="button" class="btn quiet" data-close>Done</button>
+  </header>
+  <div class="sheet-body">
+    <label class="inline">Trays that fit under your lights<input id="capacity" type="number" inputmode="decimal" min="0" step="1"></label>
+    <fieldset>
+      <legend>Spring frost</legend>
+      <label>Average last frost<input id="frost-avg" type="date"></label>
+      <label>Safe last frost<input id="frost-safe" type="date"></label>
+      <p class="hint">Average: half of years have a later frost. Safe: about 1 year in 10 does.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Your containers</legend>
+      <ul id="custom-list"></ul>
+      <form id="container-form" novalidate>
+        <label>Name<input id="c-name" type="text" autocomplete="off" placeholder="Mixed tray"></label>
+        <div class="pair">
+          <label>Plants per tray<input id="c-per" type="number" inputmode="numeric" min="1" step="1"></label>
+          <label>Tray spots used<input id="c-spots" type="number" inputmode="decimal" min="0.5" step="0.5" value="1"></label>
+        </div>
+        <p class="error" id="c-error" role="alert"></p>
+        <button class="btn" type="submit">Add container</button>
+      </form>
+      <p class="hint">Standard flats of 36, 50, 72, 128 and 200 cells, and 3½" and 5¼" pots, are already included.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Backup</legend>
+      <p class="hint">Your plan is saved only in this browser. Save a copy now and then.</p>
+      <div class="pair">
+        <button type="button" class="btn" id="export">Save a copy</button>
+        <button type="button" class="btn" id="import">Load a copy</button>
+      </div>
+      <input type="file" id="file" accept="application/json,.json" hidden aria-label="Backup file">
+      <p id="backup-note" role="status"></p>
+    </fieldset>
+  </div>
+</dialog>
+<dialog id="ask" class="ask" aria-labelledby="ask-text">
+  <p id="ask-text"></p>
+  <div class="pair">
+    <button type="button" class="btn" id="ask-no">Keep it</button>
+    <button type="button" class="btn primary" id="ask-yes">Yes</button>
+  </div>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

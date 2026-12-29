@@ -1,0 +1,260 @@
+# Seed starting planner: v1 spec
+
+Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Stage 2 adds the list view, info panel, remaining warnings and ZIP lookup.
+
+## Goal
+
+Enter transplant dates, work backwards to start dates, and see **how many trays need light, and for which dates**.
+
+Static site on GitHub Pages. No accounts. Data is saved in the browser, with export/import to a file.
+
+## Setup (entered once)
+
+| Field | Notes |
+|---|---|
+| Trays that fit under lights | One number |
+| ZIP code | Optional. Used to look up frost dates |
+| Average last frost | From lookup or typed in. 50% chance of a later 32°F freeze |
+| Safe last frost | From lookup or typed in. 10% chance of a later 32°F freeze |
+
+Both dates are always editable. Typed dates override looked-up dates.
+
+## Planting timeline
+
+1. User picks a crop and sets the **transplant date**. App shows a suggested start range.
+2. User sets the **start date, plant count and container**. The plan is now complete.
+3. User may add any of these, in any combination:
+   - **Pot up**: date, new container, and plant count (defaults to the count started)
+   - **Harden off**: start date. Still uses light space
+   - **Outside for good**: date. Light space is released
+
+Rules:
+
+- The transplant date never moves unless the user moves it.
+- Dates the user sets stay put. Only suggestions recalculate.
+- Warnings never block or change anything.
+
+## Calculations
+
+| Output | Rule |
+|---|---|
+| Start range | Transplant date minus the crop's max suggested weeks, to transplant date minus its min. Peppers have a single value, so one date |
+| Pot-up suggestion | Only when the chosen container is smaller than the crop's typical container (see Potting up). Date is halfway between start and transplant |
+| Harden-off suggestion | Start 7 days before transplant, all crops. The info panel notes that UNH suggests 1 to 2 weeks, UNH about 10 days for tomatoes, and UMaine 2 to 3 days for artichokes |
+| Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
+| Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override the plants per tray or the final tray count on any planting, e.g. ½ for a shared tray |
+| Light space used | From start date until outside for good, or until transplant if that was not added |
+| Trays needing light | Sum of tray spots across plantings for each day, with consecutive days at the same total merged into one date range |
+
+### Tray counts by date range
+
+A new range begins only when the total changes: a start, pot-up, outside-for-good or transplant date.
+
+- A planting counts from its start date through the day before it goes outside for good, or is transplanted.
+- On the pot-up date, the new tray count applies.
+- Space freed on a date can be reused that same date.
+
+Example:
+
+- Tomatoes: start Mar 27 (1 tray), pot up Apr 18 (2 trays), outside for good May 12
+- Peppers: start Mar 20 (1 tray), pot up May 1 (2 trays), transplant May 29
+
+| Dates | Tomatoes | Peppers | Trays needing light |
+|---|---|---|---|
+| Mar 20 – Mar 26 | 0 | 1 | 1 |
+| Mar 27 – Apr 17 | 1 | 1 | 2 |
+| Apr 18 – Apr 30 | 2 | 1 | 3 |
+| May 1 – May 11 | 2 | 2 | 4 |
+| May 12 – May 28 | 0 | 2 | 2 |
+
+With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
+
+## Potting up
+
+- Container size is compared by plants per tray: more plants per tray means a smaller cell. A 72-cell flat is smaller than a 50-cell flat.
+- Chosen container smaller than typical: suggest a pot-up date halfway between start and transplant.
+- Otherwise: no suggestion. The user can still add a pot-up.
+- Example: tomatoes (typical 50-cell) started in a 72-cell flat on Mar 27 for May 15 get a suggestion of Apr 20. Started in a 50-cell flat, they get none.
+- Show this note beside every pot-up: "Go by the plant, not just the date. Seedlings can move once they have one or two sets of true leaves." Source: UNH Chapter 10. UMaine #2751 says the same.
+- That stage may come before the halfway date, so potting up earlier than suggested gets no warning.
+
+## Warnings
+
+| Warning | When |
+|---|---|
+| Too early outside | Transplant or outside-for-good date is before the crop's earliest set-out date (table below, relative to average last frost) |
+| Frost still possible | Crop set out on or after the frost-free date is outside before the safe last frost |
+| Plant age | Weeks from start to transplant fall outside the crop's "no age warning" range |
+| Date order | Dates are out of sequence |
+| No hardening off | Quiet note only |
+| Over capacity | Trays needing light exceed trays that fit. Shows the date range and how many over |
+
+## Screens
+
+### 1. Plan
+
+One plan, two views, Gantt first. **Phone in portrait is the main target.** The whole season fits the screen width with no sideways scrolling or rotating. Crop names sit above their bars, and tray counts stay visible at the bottom.
+
+**Gantt view**: one bar per planting, with tray counts lined up underneath on the same dates.
+
+```
+          Mar 20        Apr 18      May 12
+Tomatoes     ●━━━━━━━━━━◆━━━━━━━━━▒▒░░★
+Peppers   ●━━━━━━━━━━━━━━━━━━━━◆━━━━━━━━━▒▒▒▒★
+          ─────────────────────────────────────
+Trays     1  2          3      4!   2
+
+● start   ◆ pot up   ▒ harden off   ░ outside for good   ★ transplant   ! over capacity
+```
+
+- The tray row is numbers, not a separate chart.
+- Tap a bar to edit the planting.
+- Tap a tray count to see its exact dates and the plantings using the space.
+
+**List view**: every action in date order, e.g. "Mar 20: start peppers, 1 tray", with over-capacity ranges flagged. Printable.
+
+### 2. Add/edit planting
+
+Dates (date pickers), plant count, container, optional stages. Suggested dates appear as faint markers. Includes the plant info panel below.
+
+### 3. Setup
+
+Lights, frost dates, containers, crop defaults, export/import.
+
+## Plant info panel
+
+Shown while adding or editing a planting:
+
+- **Quick facts**: suggested start and set-out dates, typical container, and what other sources say where they differ, each with its source
+- **Tips**: short notes in our own words, each with its source
+- **Learn more**: links to every source for that crop, opening in a new tab
+
+We link to guides and do not copy their text. Custom crops can have the user's own notes and links.
+
+## Containers (editable, users can add their own)
+
+Standard sizes are built in. Users can add custom containers with any plants per tray, for mixed or non-standard trays.
+
+Each needs a name, plants per tray, and tray spots used (default 1). The standard is a 1020 tray, 11" × 21" actual footprint.
+
+| Container | Plants per tray |
+|---|---|
+| 36-cell insert (six 6-packs) | 36 |
+| 50-cell flat | 50 |
+| 72-cell flat | 72 |
+| 128-cell flat | 128 |
+| 200-cell flat | 200 |
+| 3½" square pots | 18 |
+| 5¼" square pots | 8 |
+
+Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/methods-tools-supplies/seed-starting-transplanting/domes-flats-trays-comparison-chart-pdf.html) for flats; pot counts via search summary.
+
+## Sources and what each is used for
+
+| Purpose | Source |
+|---|---|
+| Suggested start and set-out dates | [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html), for every crop |
+| Typical container | Johnny's crop guides, then its tray chart, then other sources |
+| Hardening-off default | 1 week before transplant, all crops (project owner's experience) |
+| Warnings | The wider range across Johnny's and the extension figure, so following either gets no warning |
+| Info panel | Every source, linked in this order: UNH, UMaine, UVM, Johnny's, others including The Old Farmer's Almanac |
+
+## Crops (editable, users can add their own)
+
+Suggested columns are Johnny's calculator, vegetables only. Set-out is relative to last frost. Read 2026-12-29.
+
+Timing is stored in weeks because that is how the sources give it. The app always shows it as calendar dates, e.g. "Start Apr 3 – Apr 10".
+
+| Crop | Suggested weeks before set-out | Suggested set-out | No age warning within | Earliest set-out without warning | Typical container | Other sources say (shown in info panel) |
+|---|---|---|---|---|---|---|
+| Artichoke | 8–12 | On last frost | 6–12 | On last frost | 50 | UMaine: 6–12 weeks before last frost, set out after frost |
+| Beets* | 5–6 | 2 weeks before | 5–6 | 2 weeks before | 128 |  |
+| Broccoli | 3–4 | 2 weeks before | 3–6 | 4 weeks before | 72 | UNH: 4–6 weeks, set out 2–4 weeks before |
+| Brussels sprouts | 4–6 | 2 weeks before | 4–6 | 4 weeks before | 72 | UNH: set out 2–4 weeks before |
+| Cabbage | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 | UNH agrees |
+| Cauliflower | 4–6 | 2 weeks before | 4–6 | 2 weeks before | 72 | UNH agrees |
+| Celery & celeriac | 10–12 | 1 week after | 10–12 | On last frost | 72 | UNH: set out after last frost |
+| Collards | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 |  |
+| Cucumber* | 3–4 | 1–2 weeks after | 3–4 | 1 week after | 50 | UNH agrees |
+| Eggplant | 6–8 | 2–3 weeks after | 6–10 | 2 weeks after | 50 | UNH: 8–10 weeks |
+| Kale | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 | UNH agrees |
+| Kohlrabi | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 † | UNH agrees |
+| Leeks | 8–10 | 2 weeks before | 8–10 | 4 weeks before | 128 ‡ | UNH: set out 4 weeks before |
+| Lettuce | 4–5 | 3–4 weeks before | 4–5 | 4 weeks before | 128 | UNH agrees. Johnny's guide: 3–4 weeks for head lettuce |
+| Melons* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees |
+| Okra | 4–6 | 2–4 weeks after | 4–6 | 2 weeks after | 50 | Johnny's guide: 4–5 weeks |
+| Onions | 8–10 | 4 weeks before | 8–10 | 4 weeks before | 128 | UNH agrees. Johnny's guide: sow 6–8 weeks before last frost |
+| Peppers | 8 | 2 weeks after | 8–10 | 2 weeks after | 50 | UNH: 8–10 weeks |
+| Pumpkins* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees. Johnny's guide: about 3 weeks |
+| Spinach* | 4–6 | 3–6 weeks before | 4–6 | 6 weeks before | 128 † | UNH agrees |
+| Squash* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees. Johnny's winter squash guide: 3 weeks |
+| Swiss chard* | 5–6 | 2 weeks before | 4–6 | 2 weeks before | 72 | UNH: 4–6 weeks |
+| Tomatoes | 5–6 | 1–2 weeks after | 5–8 | 1 week after | 50 | UNH: 6–8 weeks |
+| Watermelon* | 3–4 | 2 weeks after | 3–4 | 1 week after | 50 | UVM: set out 1–2 weeks after |
+
+\* Show the note "Does not transplant well; often better direct-sown." UMaine #2410 says this of beets, chard and cucurbits. UNH's older Chapter 10 marks beets, chard and spinach "transplants not recommended".
+† Guess from similar crops, no size found.
+‡ From a [West Virginia table](https://extension.wvu.edu/files/d/afd82393-94a4-45b9-bdfd-d763c0f0d2c6/vegetable-seeding-transplanting.pdf) read via search summary only; the file refused direct access.
+
+Where Johnny's gives a container range such as 50- to 72-cell, the smaller cell is used as typical.
+
+## Plant info: tips and links
+
+All links below returned a working page on 2026-12-29.
+
+Every crop shows its own guides from the table, plus these general guides:
+
+| Source | Guides |
+|---|---|
+| UNH | [When to Plant](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet), [Starting Plants from Seed](https://extension.unh.edu/resource/starting-plants-seed-fact-sheet) |
+| UMaine | [Starting Seeds at Home](https://extension.umaine.edu/publications/2751e/), [Plant from Spring to Fall](https://extension.umaine.edu/gardening/manual/propagation/plant-from-spring-to-fall/), [Plant Propagation](https://extension.umaine.edu/publications/2410e/) |
+| UVM | [Planting the Garden](https://www.uvm.edu/d10-files/documents/2024-10/Planting_the_Garden.pdf), [Growing Good Transplants](https://www.uvm.edu/vtvegandberry/factsheets/growingtransplants.html), [Hardening Off](https://www.uvm.edu/d10-files/documents/2026-04/HardeningOffTransplants_factsheet.pdf) |
+| Johnny's | [Seed-Starting Date Calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html) |
+| Delaware | [Transplant times and tray sizes](https://sites.udel.edu/weeklycropupdate/?p=24042) |
+
+| Crop | Tips (from Johnny's guide unless noted) | Growing guides | Almanac |
+|---|---|---|---|
+| Artichoke | Needs a cool spell (35–50°F) to flower. (UMaine) | [UMaine](https://extension.umaine.edu/publications/2075e/), [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/artichokes/artichoke-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/artichokes) |
+| Beets | 2–3 seeds per cell. Transplants may be less uniform than direct-sown. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/beets/beets-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/beets) |
+| Broccoli | 2 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/broccoli/broccoli-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/broccoli) |
+| Brussels sprouts | 2–3 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/brussels-sprouts/brussels-sprouts-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/brussels-sprouts) |
+| Cabbage | 2 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/cabbage/cabbage-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/cabbage) |
+| Cauliflower | Best set out no older than 4–5 weeks. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/cauliflower/cauliflower-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/cauliflower) |
+| Celery & celeriac | Pot up at 2 true leaves. Harden off by reducing water, not temperature. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/celery-and-celeriac/celery-and-celeriac-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/celery) |
+| Collards | 2 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/collards/collards-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/collards) |
+| Cucumber | 1–2 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/cucumbers/cucumber-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/cucumbers) |
+| Eggplant | Pot up after true leaves form. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/eggplant/eggplant-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/eggplants) |
+| Kale | 2 seeds per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/kale/kale-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/kale) |
+| Kohlrabi | 2 seeds per cell, thinned to 1. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/kohlrabi/kohlrabi-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/kohlrabi) |
+| Leeks | Thin to 1 plant per cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/leeks/leeks-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/leeks) |
+| Lettuce | Properly hardened plants can survive about 20°F. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/lettuce/lettuce-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/lettuce) |
+| Melons | Start no more than a month ahead. Tender even after hardening off. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/melons/melons-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/cantaloupes) |
+| Okra | 3 seeds per cell, thinned to 1. Do not disturb the roots. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/okra/okra-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/okra) |
+| Onions | 1 seed per 128-cell, or 3 seeds per 1½" cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/onions/onions-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/onions) |
+| Peppers | Pot up when the first true leaves appear. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/peppers/peppers-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/bell-peppers) |
+| Pumpkins | 2–3 seeds per cell, thinned to 1. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/pumpkins/pumpkins-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/pumpkins) |
+| Spinach | None yet. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/spinach/spinach-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/spinach) |
+| Squash | Winter squash: 2–3 seeds per cell, thinned to 1–2. | [Johnny's summer](https://www.johnnyseeds.com/growers-library/vegetables/summer-squash/summer-squash-key-growing-information.html), [winter](https://www.johnnyseeds.com/growers-library/vegetables/winter-squash/winter-squash-key-growing-information.html) | [Almanac zucchini](https://www.almanac.com/plant/zucchini), [winter](https://www.almanac.com/plant/winter-squash) |
+| Swiss chard | 2–3 seeds per cell, thinned to 1–2. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/swiss-chard/swiss-chard-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/swiss-chard) |
+| Tomatoes | Pot up at the first true leaf. Starting too early gives leggy, root-bound plants. Bring in below 60°F while hardening off (UNH). | [UNH](https://extension.unh.edu/resource/growing-vegetables-tomatoes-fact-sheet-1), [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/tomatoes/tomatoes-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/tomatoes) |
+| Watermelon | Start no more than a month ahead. Do not disturb the roots. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/watermelons/watermelons-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/watermelons) |
+
+## Frost lookup
+
+ZIP → coordinates (zippopotam.us) → nearby stations (ACIS `StnMeta`) → freeze dates (NOAA NCEI 1991–2020 normals). All three are keyless and returned `Access-Control-Allow-Origin: *` when tested.
+
+- Skip stations with no data (`-9999`).
+- Show the nearest few stations with distance and elevation, and let the user choose.
+- Save the result, so the services are only called on lookup.
+- If lookup fails or finds nothing, the user types dates in.
+
+## Later
+
+Dragging bars to change dates.
+
+To-do list, planned vs. actual dates, copy last year's plan, herbs and flowers, calendar export, device sync.
+
+## Assumptions
+
+- Set-out offsets use the average last frost. UNH counts from "last frost" with mostly the same offsets as Johnny's, but neither says how cautious that date should be. UNH calls Memorial Day "a conservative estimate" for central NH. The safe date drives a separate warning, and the user can edit both.
+- Outside for good, 3 days before transplant, is a placeholder.
