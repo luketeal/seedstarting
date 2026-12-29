@@ -1,0 +1,83 @@
+// Pure planning rules. Dates are 'YYYY-MM-DD' strings; days are whole-day numbers (UTC).
+import { HARDEN_DAYS, OUTSIDE_DAYS } from './data.js';
+
+export const toDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
+export const toISO = (day) => new Date(day * 864e5).toISOString().slice(0, 10);
+export const addDays = (iso, n) => toISO(toDay(iso) + n);
+
+export function startRange(crop, transplant) {
+  if (!crop || !transplant) return null;
+  return [addDays(transplant, -7 * crop.weeks[1]), addDays(transplant, -7 * crop.weeks[0])];
+}
+
+export function setOutRange(crop, lastFrost) {
+  if (!crop || !lastFrost) return null;
+  return crop.setOut.map((w) => addDays(lastFrost, 7 * w));
+}
+
+// Only suggested when the chosen cells are smaller than the crop typically needs.
+export function potUpSuggestion(crop, container, start, transplant) {
+  if (!crop || !container || !start || !transplant || start >= transplant) return null;
+  if (container.per / container.spots <= crop.typical) return null;
+  const a = toDay(start);
+  return toISO(a + Math.floor((toDay(transplant) - a) / 2));
+}
+
+export const hardenSuggestion = (transplant) => (transplant ? addDays(transplant, -HARDEN_DAYS) : null);
+export const outsideSuggestion = (transplant) => (transplant ? addDays(transplant, -OUTSIDE_DAYS) : null);
+
+// `override` is the user's own tray count, e.g. 0.5 for a shared tray.
+export function traysFor(count, container, override) {
+  if (override != null) return override;
+  if (!count || !container) return 0;
+  return Math.ceil(count / container.per) * container.spots;
+}
+
+// Tray spots a planting uses, as [{from, to, trays}] with `to` exclusive (day numbers).
+export function lightSpans(p) {
+  const start = toDay(p.start);
+  const transplant = toDay(p.transplant);
+  const end = p.outside ? Math.min(toDay(p.outside), transplant) : transplant;
+  if (start >= end) return [];
+  const first = traysFor(p.count, p.container, p.trays);
+  if (!p.potUp) return [{ from: start, to: end, trays: first }];
+  const second = traysFor(p.potUp.count, p.potUp.container, p.potUp.trays);
+  const pot = Math.min(Math.max(toDay(p.potUp.date), start), end);
+  return [{ from: start, to: pot, trays: first }, { from: pot, to: end, trays: second }].filter((s) => s.from < s.to);
+}
+
+// Date ranges with the same total. `to` is inclusive. `parts` shows which plantings use the
+// space, and has more than one entry if the mix changes while the total stays the same.
+export function trayRanges(plantings) {
+  const spans = plantings.flatMap((p) => lightSpans(p).map((s) => ({ ...s, planting: p })));
+  const edges = [...new Set(spans.flatMap((s) => [s.from, s.to]))].sort((a, b) => a - b);
+  const ranges = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const uses = spans.filter((s) => s.from <= edges[i] && s.to > edges[i]).map(({ planting, trays }) => ({ planting, trays }));
+    const total = uses.reduce((n, u) => n + u.trays, 0);
+    const part = { from: edges[i], to: edges[i + 1] - 1, uses };
+    const last = ranges.at(-1);
+    if (last && last.total === total) {
+      last.to = part.to;
+      last.parts.push(part);
+    } else ranges.push({ from: part.from, to: part.to, total, parts: [part] });
+  }
+  return ranges;
+}
+
+// Plain-language notes about dates that are out of sequence. These never block saving.
+export function orderNotes(p) {
+  const notes = [];
+  const { start, transplant, harden, outside } = p;
+  const pot = p.potUp?.date;
+  if (start && transplant && start >= transplant) notes.push('The start date is not before the transplant date.');
+  if (pot && start && pot <= start) notes.push('Potting up is not after the start date.');
+  if (pot && transplant && pot >= transplant) notes.push('Potting up is not before the transplant date.');
+  if (pot && outside && pot > outside) notes.push('Potting up is after the plants go outside for good.');
+  if (harden && start && harden < start) notes.push('Hardening off begins before the start date.');
+  if (harden && transplant && harden >= transplant) notes.push('Hardening off does not begin before the transplant date.');
+  if (harden && outside && harden > outside) notes.push('Hardening off begins after the plants go outside for good.');
+  if (outside && start && outside < start) notes.push('Outside for good is before the start date.');
+  if (outside && transplant && outside > transplant) notes.push('Outside for good is after the transplant date.');
+  return notes;
+}

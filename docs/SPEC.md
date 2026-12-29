@@ -1,6 +1,6 @@
 # Seed starting planner: v1 spec
 
-Status: draft for review. No code yet.
+Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Stage 2 adds the list view, info panel, remaining warnings and ZIP lookup.
 
 ## Goal
 
@@ -93,7 +93,7 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 
 ### 1. Plan
 
-One plan, two views. Computers open to the Gantt view, phones to the list.
+One plan, two views, Gantt first. **Phone in portrait is the main target.** The whole season fits the screen width with no sideways scrolling or rotating. Crop names sit above their bars, and tray counts stay visible at the bottom.
 
 **Gantt view**: one bar per planting, with tray counts lined up underneath on the same dates.
 
