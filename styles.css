@@ -5,11 +5,19 @@
   --accent: #6c3399; --on-accent: #fff; --bar-h: 4.25rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --ground: #161a18; --surface: #202623; --ink: #e9eeea; --muted: #a3afa7; --line: #3a443e;
     --light: #8659ad; --light-2: #c08fe8; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
     --accent: #c79bea; --on-accent: #24102f;
   }
+}
+/* Set by hosts that have their own light and dark switch */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --ground: #161a18; --surface: #202623; --ink: #e9eeea; --muted: #a3afa7; --line: #3a443e;
+  --light: #8659ad; --light-2: #c08fe8; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
+  --accent: #c79bea; --on-accent: #24102f;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -110,7 +118,10 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--ov
 .range.over h3 { color: var(--over); }
 .range p { font-size: .9375rem; color: var(--muted); }
 
+.ask { margin: auto; width: min(22rem, calc(100% - 2rem)); height: auto; border-radius: 1rem; }
+dialog.ask[open] { display: grid; gap: 1rem; padding: 1.25rem; }
+
 @media (min-width: 42rem) {
-  dialog { margin: auto; width: 34rem; height: auto; max-height: 90dvh; border-radius: 1rem; }
+  dialog:not(.ask) { margin: auto; width: 34rem; height: auto; max-height: 90dvh; border-radius: 1rem; }
   .bar { grid-template-columns: auto auto; justify-content: center; }
 }

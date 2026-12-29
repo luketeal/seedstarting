@@ -60,6 +60,21 @@ const nameOf = (p) => (p.crop === 'other' ? p.cropName : cropOf(p.crop)?.name ||
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
 const over = (total) => state.capacity != null && total > state.capacity;
 
+// In-page confirmation: some hosts block the browser's own confirm box.
+function ask(text, yes, no) {
+  $('ask-text').textContent = text;
+  $('ask-yes').textContent = yes;
+  $('ask-no').textContent = no;
+  const box = $('ask');
+  return new Promise((done) => {
+    let answer = false;
+    $('ask-yes').onclick = () => { answer = true; box.close(); };
+    $('ask-no').onclick = () => box.close();
+    box.addEventListener('close', () => done(answer), { once: true });
+    box.showModal();
+  });
+}
+
 let state = load();
 
 // ---------- Plan ----------
@@ -374,7 +389,10 @@ function submit(e) {
   $('editor').close();
   render();
 }
-const mayDiscard = () => JSON.stringify(read()) === before || confirm('Discard your changes to this planting?');
+const changed = () => JSON.stringify(read()) !== before;
+async function closeEditor() {
+  if (!changed() || await ask('Discard your changes to this planting?', 'Discard', 'Keep editing')) $('editor').close();
+}
 
 // ---------- Setup ----------
 function openSetup() {
@@ -405,7 +423,19 @@ function addContainer(e) {
 }
 async function exportPlan() {
   const name = `seed-starting-${calc.toISO(today())}.json`;
-  const file = new File([JSON.stringify(state, null, 2)], name, { type: 'application/json' });
+  const data = JSON.stringify(state, null, 2);
+  if (window.claude?.use) {
+    // Hosted on claude.ai, which only allows its own save.
+    $('backup-note').textContent = 'Preparing your copy.';
+    try {
+      const downloads = await window.claude.use('downloads');
+      if (!downloads) throw new Error('unavailable');
+      await downloads.save({ filename: name, data });
+      $('backup-note').textContent = `Saved ${name}.`;
+    } catch { $('backup-note').textContent = 'The copy was not saved. Your plan is still in this browser.'; }
+    return;
+  }
+  const file = new File([data], name, { type: 'application/json' });
   const phone = matchMedia('(pointer: coarse)').matches;
   if (phone && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; }
@@ -425,7 +455,7 @@ async function importPlan() {
     return;
   }
   const n = state.plantings.length;
-  if (n && !confirm(`Replace the ${n} ${n === 1 ? 'planting' : 'plantings'} on this device with the ${next.plantings.length} in this file?`)) return;
+  if (n && !await ask(`Replace the ${n} ${n === 1 ? 'planting' : 'plantings'} on this device with the ${next.plantings.length} in this file?`, 'Replace', 'Keep mine')) return;
   state = next;
   save();
   render();
@@ -446,10 +476,10 @@ $('form').addEventListener('click', (e) => {
   if (add) addStage(add.dataset.add);
   if (remove) { on[remove.dataset.remove] = false; refresh(); }
 });
-$('cancel').onclick = () => { if (mayDiscard()) $('editor').close(); };
-$('editor').addEventListener('cancel', (e) => { if (!mayDiscard()) e.preventDefault(); });
-$('delete').onclick = () => {
-  if (!confirm(`Delete ${fullName(editing)}?`)) return;
+$('cancel').onclick = closeEditor;
+$('editor').addEventListener('cancel', (e) => { if (changed()) { e.preventDefault(); closeEditor(); } });
+$('delete').onclick = async () => {
+  if (!await ask(`Delete ${fullName(editing)}?`, 'Delete', 'Keep it')) return;
   state.plantings = state.plantings.filter((p) => p.id !== editing.id);
   save();
   $('editor').close();
@@ -468,3 +498,15 @@ addEventListener('resize', fitNumbers);
 addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open) { state = load(); render(); } });
 navigator.storage?.persist?.().catch(() => {});
 render();
+
+// On claude.ai a new version reloads the page. Bring back a half-finished planting.
+const FIELDS = ['crop', 'crop-name', 'variety', 'transplant', 'start', 'count', 'container', 'per', 'trays', 'pot-date', 'pot-count', 'pot-container', 'pot-per', 'pot-trays', 'harden', 'outside'];
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ($('editor').open ? { id: editing?.id ?? null, on, values: FIELDS.map((id) => $(id).value) } : {}));
+hot?.ready?.((d) => {
+  if (!d?.values || $('editor').open) return;
+  openEditor(state.plantings.find((p) => p.id === d.id));
+  FIELDS.forEach((id, i) => { $(id).value = d.values[i]; });
+  on = { ...d.on };
+  refresh();
+});
