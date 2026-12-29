@@ -13,6 +13,7 @@ Static site on GitHub Pages. No accounts. Data is saved in the browser, with exp
 | Field | Notes |
 |---|---|
 | Trays that fit under lights | One number |
+| Trays that fit on heat mats | One number. Mats sit under the lights |
 | ZIP code | Optional. Used to look up frost dates |
 | Average last frost | From lookup or typed in. 50% chance of a later 32°F freeze |
 | Safe last frost | From lookup or typed in. 10% chance of a later 32°F freeze |
@@ -24,6 +25,7 @@ Both dates are always editable. Typed dates override looked-up dates.
 1. User picks a crop and sets the **transplant date**. App shows a suggested start range.
 2. User sets the **start date and one or more tray sizes** (e.g. 2½ 72-cell flats plus one 50-cell flat). The plan is now complete.
 3. User may add any of these, in any combination:
+   - **Heat mat**: date trays come off the mat. Uses mat space and light space from the start date until then
    - **Pot up**: date and new tray sizes. Starts with the number of plants started and follows it until edited. Tray sizes already big enough stay as they are
    - **Harden off**: start date. Still uses light space
    - **Outside for good**: date. Light space is released
@@ -39,12 +41,14 @@ Rules:
 | Output | Rule |
 |---|---|
 | Start range | Transplant date minus the crop's max suggested weeks, to transplant date minus its min. Peppers have a single value, so one date |
+| Off-the-mat suggestion | Start date plus the crop's longest days to germinate (see Heat mats). The shortest is offered too |
 | Pot-up suggestion | Only when the chosen container is smaller than the crop's typical container (see Potting up). Date is halfway between start and transplant |
 | Harden-off suggestion | Start 7 days before transplant, all crops. The info panel notes that UNH suggests 1 to 2 weeks, UNH about 10 days for tomatoes, and UMaine 2 to 3 days for artichokes |
 | Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
 | Trays and plants | Linked both ways for each tray size. Typing trays sets plants (trays × plants per tray). Typing plants sets trays, rounded up to the next half tray. Changing the container keeps whichever was typed last |
 | Tray spots per planting | Sum of trays × spots per tray across its tray sizes |
 | Light space used | From start date until outside for good, or until transplant if that was not added |
+| Mat space used | From start date until off the mat, or until potted up if that is sooner. Counted by date range the same way as lights |
 | Trays needing light | Sum of tray spots across plantings for each day, with consecutive days at the same total merged into one date range |
 
 ### Tray counts by date range
@@ -79,6 +83,45 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 - Show this note beside every pot-up: "Go by the plant, not just the date. Seedlings can move once they have one or two sets of true leaves." Source: UNH Chapter 10. UMaine #2751 says the same.
 - That stage may come before the halfway date, so potting up earlier than suggested gets no warning.
 
+## Heat mats
+
+- Mats sit under the lights, so a tray on a mat uses both.
+- Note beside the date: move trays off once about half have sprouted. Source: [UMaine #2751](https://extension.umaine.edu/publications/2751e/), which also says mats warm the mix to about 70°F.
+- Lettuce and spinach show that a mat may not help. Johnny's says lettuce germinates best below 70°F and spinach in cool soil.
+- Days vary with soil temperature. Sources in order: Johnny's (combined with UMaine where both give days), UMaine, Iowa State, Colorado State, Delaware.
+
+| Crop | Days to germinate | Source |
+|---|---|---|
+| Artichoke | 8–12 | Johnny's |
+| Beets | 5–8 | Iowa State |
+| Broccoli | 7–10 | UMaine |
+| Brussels sprouts | 5–8 | Iowa State |
+| Cabbage | 4–10 | UMaine |
+| Cauliflower | 4–7 | Iowa State |
+| Celery & celeriac | 9–21 | Johnny's and UMaine |
+| Collards | 5–6 | Delaware |
+| Cucumber | 6–10 | UMaine |
+| Eggplant | 6–10 | UMaine |
+| Kale | 4–7 | Iowa State |
+| Kohlrabi | 4–7 | Iowa State |
+| Leeks | 7–12 | Colorado State |
+| Lettuce | 6–8 | UMaine |
+| Melons | 6–8 | UMaine |
+| Okra | 13–17 | Delaware |
+| Onions | 7–10 | UMaine |
+| Peppers | 7–14 | Johnny's and UMaine |
+| Pumpkins | 5–10 | Iowa State |
+| Spinach | 6–14 | Colorado State |
+| Squash | 4–6 | UMaine |
+| Swiss chard | 7–10 | Colorado State |
+| Tomatoes | 5–12 | Johnny's and UMaine |
+| Watermelon | 3–10 | Iowa State |
+
+- Johnny's own figures: [artichoke](https://www.johnnyseeds.com/on/demandware.static/-/Library-Sites-JSSSharedLibrary/default/dw47d5cfbd/assets/information/artichoke-globe-growing-instructions.pdf) 8–12 days at 70–80°F, celery 2–3 weeks, [peppers](https://www.johnnyseeds.com/growers-library/vegetables/peppers/growing-tips-successful-pepper-transplants.html) 7–8 days at 80–90°F, tomatoes 5–7 days. No days were found for its other vegetables.
+- UMaine's: celery 9–21, peppers 9–14, tomatoes 6–12.
+- [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables), [Colorado State](https://extension.colostate.edu/resource/vegetable-planting-guide/).
+- [Delaware](https://sites.udel.edu/weeklycropupdate/?p=17705) lists days by soil temperature: collards at 68–77°F, okra at 77–86°F. Okra is slower on a 70°F mat: 27 days at 68°F.
+
 ## Warnings
 
 | Warning | When |
@@ -88,7 +131,7 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 | Plant age | Weeks from start to transplant fall outside the crop's "no age warning" range |
 | Date order | Dates are out of sequence |
 | No hardening off | Quiet note only |
-| Over capacity | Trays needing light exceed trays that fit. Shows the date range and how many over |
+| Over capacity | Trays needing light, or trays on heat mats, exceed trays that fit. Shows the date range and how many over |
 
 ## Screens
 
@@ -120,7 +163,7 @@ Dates (date pickers), tray sizes, optional stages. Tapping a suggested date fill
 
 ### 3. Setup
 
-Lights, frost dates, containers, crop defaults, export/import.
+Lights, heat mats, frost dates, containers, crop defaults, export/import.
 
 ## Plant info panel
 

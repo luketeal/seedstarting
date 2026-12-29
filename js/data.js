@@ -1,34 +1,35 @@
 // Suggested weeks and set-out come from Johnny's Seed-Starting Date Calculator.
 // weeks: before transplant. setOut: weeks relative to last frost (negative = before).
 // typical: plants per tray of the smallest container recommended for the crop.
+// sprout: days to germinate, and who says so. cool: germinates best below heat mat temperatures.
 // See docs/SPEC.md for sources.
-const crop = (id, name, weeks, setOut, typical) => ({ id, name, weeks, setOut, typical });
+const crop = (id, name, weeks, setOut, typical, sprout, sproutFrom, cool = false) => ({ id, name, weeks, setOut, typical, sprout, sproutFrom, cool });
 
 export const CROPS = [
-  crop('artichoke', 'Artichoke', [8, 12], [0, 0], 50),
-  crop('beets', 'Beets', [5, 6], [-2, -2], 128),
-  crop('broccoli', 'Broccoli', [3, 4], [-2, -2], 72),
-  crop('brussels-sprouts', 'Brussels sprouts', [4, 6], [-2, -2], 72),
-  crop('cabbage', 'Cabbage', [4, 6], [-4, -4], 72),
-  crop('cauliflower', 'Cauliflower', [4, 6], [-2, -2], 72),
-  crop('celery', 'Celery & celeriac', [10, 12], [1, 1], 72),
-  crop('collards', 'Collards', [4, 6], [-4, -4], 72),
-  crop('cucumber', 'Cucumber', [3, 4], [1, 2], 50),
-  crop('eggplant', 'Eggplant', [6, 8], [2, 3], 50),
-  crop('kale', 'Kale', [4, 6], [-4, -4], 72),
-  crop('kohlrabi', 'Kohlrabi', [4, 6], [-4, -4], 72),
-  crop('leeks', 'Leeks', [8, 10], [-2, -2], 128),
-  crop('lettuce', 'Lettuce', [4, 5], [-4, -3], 128),
-  crop('melons', 'Melons', [3, 4], [2, 2], 50),
-  crop('okra', 'Okra', [4, 6], [2, 4], 50),
-  crop('onions', 'Onions', [8, 10], [-4, -4], 128),
-  crop('peppers', 'Peppers', [8, 8], [2, 2], 50),
-  crop('pumpkins', 'Pumpkins', [3, 4], [2, 2], 50),
-  crop('spinach', 'Spinach', [4, 6], [-6, -3], 128),
-  crop('squash', 'Squash', [3, 4], [2, 2], 50),
-  crop('swiss-chard', 'Swiss chard', [5, 6], [-2, -2], 72),
-  crop('tomatoes', 'Tomatoes', [5, 6], [1, 2], 50),
-  crop('watermelon', 'Watermelon', [3, 4], [2, 2], 50),
+  crop('artichoke', 'Artichoke', [8, 12], [0, 0], 50, [8, 12], 'Johnny’s'),
+  crop('beets', 'Beets', [5, 6], [-2, -2], 128, [5, 8], 'Iowa State'),
+  crop('broccoli', 'Broccoli', [3, 4], [-2, -2], 72, [7, 10], 'UMaine'),
+  crop('brussels-sprouts', 'Brussels sprouts', [4, 6], [-2, -2], 72, [5, 8], 'Iowa State'),
+  crop('cabbage', 'Cabbage', [4, 6], [-4, -4], 72, [4, 10], 'UMaine'),
+  crop('cauliflower', 'Cauliflower', [4, 6], [-2, -2], 72, [4, 7], 'Iowa State'),
+  crop('celery', 'Celery & celeriac', [10, 12], [1, 1], 72, [9, 21], 'Johnny’s and UMaine'),
+  crop('collards', 'Collards', [4, 6], [-4, -4], 72, [5, 6], 'Delaware'),
+  crop('cucumber', 'Cucumber', [3, 4], [1, 2], 50, [6, 10], 'UMaine'),
+  crop('eggplant', 'Eggplant', [6, 8], [2, 3], 50, [6, 10], 'UMaine'),
+  crop('kale', 'Kale', [4, 6], [-4, -4], 72, [4, 7], 'Iowa State'),
+  crop('kohlrabi', 'Kohlrabi', [4, 6], [-4, -4], 72, [4, 7], 'Iowa State'),
+  crop('leeks', 'Leeks', [8, 10], [-2, -2], 128, [7, 12], 'Colorado State'),
+  crop('lettuce', 'Lettuce', [4, 5], [-4, -3], 128, [6, 8], 'UMaine', true),
+  crop('melons', 'Melons', [3, 4], [2, 2], 50, [6, 8], 'UMaine'),
+  crop('okra', 'Okra', [4, 6], [2, 4], 50, [13, 17], 'Delaware'),
+  crop('onions', 'Onions', [8, 10], [-4, -4], 128, [7, 10], 'UMaine'),
+  crop('peppers', 'Peppers', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
+  crop('pumpkins', 'Pumpkins', [3, 4], [2, 2], 50, [5, 10], 'Iowa State'),
+  crop('spinach', 'Spinach', [4, 6], [-6, -3], 128, [6, 14], 'Colorado State', true),
+  crop('squash', 'Squash', [3, 4], [2, 2], 50, [4, 6], 'UMaine'),
+  crop('swiss-chard', 'Swiss chard', [5, 6], [-2, -2], 72, [7, 10], 'Colorado State'),
+  crop('tomatoes', 'Tomatoes', [5, 6], [1, 2], 50, [5, 12], 'Johnny’s and UMaine'),
+  crop('watermelon', 'Watermelon', [3, 4], [2, 2], 50, [3, 10], 'Iowa State'),
 ];
 
 // per: plants per tray. spots: tray spots used under the lights.
