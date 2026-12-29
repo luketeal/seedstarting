@@ -4,7 +4,7 @@ Status: draft for review. No code yet.
 
 ## Goal
 
-Enter transplant dates, work backwards to start dates, and see **how many trays need light each week**.
+Enter transplant dates, work backwards to start dates, and see **how many trays need light, and for which dates**.
 
 Static site on GitHub Pages. No accounts. Data is saved in the browser, with export/import to a file.
 
@@ -44,9 +44,30 @@ Rules:
 | Outside-for-good suggestion | 3 days before transplant (**placeholder**) |
 | Tray spots per planting | Plants ÷ plants per tray, rounded up, × spots per tray. User can override the plants per tray or the final tray count on any planting, e.g. ½ for a shared tray |
 | Light space used | From start date until outside for good, or until transplant if that was not added |
-| Weekly total | Each planting's highest tray count that week (Monday start), summed |
+| Trays needing light | Sum of tray spots across plantings for each day, with consecutive days at the same total merged into one date range |
 
-The weekly total can slightly overstate a week in which one planting leaves and another arrives.
+### Tray counts by date range
+
+A new range begins only when the total changes: a start, pot-up, outside-for-good or transplant date.
+
+- A planting counts from its start date through the day before it goes outside for good, or is transplanted.
+- On the pot-up date, the new tray count applies.
+- Space freed on a date can be reused that same date.
+
+Example:
+
+- Tomatoes: start Mar 27 (1 tray), pot up Apr 18 (2 trays), outside for good May 12
+- Peppers: start Mar 20 (1 tray), pot up May 1 (2 trays), transplant May 29
+
+| Dates | Tomatoes | Peppers | Trays needing light |
+|---|---|---|---|
+| Mar 20 – Mar 26 | 0 | 1 | 1 |
+| Mar 27 – Apr 17 | 1 | 1 | 2 |
+| Apr 18 – Apr 30 | 2 | 1 | 3 |
+| May 1 – May 11 | 2 | 2 | 4 |
+| May 12 – May 28 | 0 | 2 | 2 |
+
+With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 
 ## Potting up
 
@@ -66,12 +87,12 @@ The weekly total can slightly overstate a week in which one planting leaves and 
 | Plant age | Weeks from start to transplant fall outside the crop's range |
 | Date order | Dates are out of sequence |
 | No hardening off | Quiet note only |
-| Over capacity | Weekly total exceeds trays that fit under lights |
+| Over capacity | Trays needing light exceed trays that fit. Shows the date range and how many over |
 
 ## Screens
 
 1. **Plantings**: list and timeline editor
-2. **Weekly trays**: table of trays needing light by week, over-capacity weeks flagged
+2. **Trays under lights**: table of date ranges with trays needing light, over-capacity ranges flagged
 3. **Setup**: lights, frost dates, containers, crop defaults, export/import
 
 ## Containers (editable, users can add their own)
@@ -100,11 +121,13 @@ Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/
 4. Johnny's Selected Seeds
 5. Other sources
 
-Applied per value, not per crop: the highest source that states a value is used as is. Ranges are not blended. Within a source, a crop-specific guide outranks a general table. Each default shows its source in the app.
+Applied per value, not per crop: the highest source that states a value is used as is. Source ranges are not blended. Within a source, a crop-specific guide outranks a general table. Each default shows its source in the app.
 
 ## Crops (editable, users can add their own)
 
 The crop list is the vegetables in [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html). Set-out is relative to last frost. Read 2026-12-29.
+
+Timing is stored in weeks because that is how the sources give it. The app always shows it as calendar dates, e.g. "Start Mar 20 – Apr 3".
 
 | Crop | Weeks before set-out | Source | Set-out | Source | Typical container | Source |
 |---|---|---|---|---|---|---|
