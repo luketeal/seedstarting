@@ -15,10 +15,10 @@ export function setOutRange(crop, lastFrost) {
   return crop.setOut.map((w) => addDays(lastFrost, 7 * w));
 }
 
-// Only suggested when the chosen cells are smaller than the crop typically needs.
-export function potUpSuggestion(crop, container, start, transplant) {
-  if (!crop || !container || !start || !transplant || start >= transplant) return null;
-  if (container.per / container.spots <= crop.typical) return null;
+// Only suggested when some of the chosen cells are smaller than the crop typically needs.
+export const needsPotUp = (crop, container) => !!crop && !!container && container.per / container.spots > crop.typical;
+export function potUpSuggestion(crop, sizes, start, transplant) {
+  if (!start || !transplant || start >= transplant || !sizes.some((s) => needsPotUp(crop, s.container))) return null;
   const a = toDay(start);
   return toISO(a + Math.floor((toDay(transplant) - a) / 2));
 }
@@ -26,12 +26,13 @@ export function potUpSuggestion(crop, container, start, transplant) {
 export const hardenSuggestion = (transplant) => (transplant ? addDays(transplant, -HARDEN_DAYS) : null);
 export const outsideSuggestion = (transplant) => (transplant ? addDays(transplant, -OUTSIDE_DAYS) : null);
 
-// `override` is the user's own tray count, e.g. 0.5 for a shared tray.
-export function traysFor(count, container, override) {
-  if (override != null) return override;
-  if (!count || !container) return 0;
-  return Math.ceil(count / container.per) * container.spots;
-}
+// Trays and plants convert both ways. Plants round up to the next half tray.
+export const traysFor = (plants, per) => Math.ceil((2 * plants) / per) / 2;
+export const plantsFor = (trays, per) => Math.round(trays * per);
+
+// sizes: [{container, trays, plants}], one entry per container size in a planting.
+export const totalPlants = (sizes) => sizes.reduce((n, s) => n + (s.plants || 0), 0);
+export const lightSpace = (sizes) => sizes.reduce((n, s) => n + s.trays * s.container.spots, 0);
 
 // Tray spots a planting uses, as [{from, to, trays}] with `to` exclusive (day numbers).
 export function lightSpans(p) {
@@ -39,9 +40,9 @@ export function lightSpans(p) {
   const transplant = toDay(p.transplant);
   const end = p.outside ? Math.min(toDay(p.outside), transplant) : transplant;
   if (start >= end) return [];
-  const first = traysFor(p.count, p.container, p.trays);
+  const first = lightSpace(p.sizes);
   if (!p.potUp) return [{ from: start, to: end, trays: first }];
-  const second = traysFor(p.potUp.count, p.potUp.container, p.potUp.trays);
+  const second = lightSpace(p.potUp.sizes);
   const pot = Math.min(Math.max(toDay(p.potUp.date), start), end);
   return [{ from: start, to: pot, trays: first }, { from: pot, to: end, trays: second }].filter((s) => s.from < s.to);
 }

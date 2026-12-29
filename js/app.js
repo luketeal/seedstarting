@@ -1,9 +1,9 @@
 import { CROPS, CONTAINERS } from './data.js';
 import * as calc from './calc.js';
 
-const KEY = 'seedstarting.v1';
+const KEY = 'seedstarting.v2';
 const $ = (id) => document.getElementById(id);
-const blank = () => ({ version: 1, capacity: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
+const blank = () => ({ version: 2, capacity: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
 
 // ---------- Storage ----------
 let canSave = true;
@@ -20,14 +20,14 @@ function load() {
 }
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
 const isBox = (c) => c && typeof c.name === 'string' && c.per > 0 && c.spots > 0;
-const okTrays = (n) => n == null || n >= 0;
+const okSizes = (list) => Array.isArray(list) && list.length > 0 && list.every((s) => s && isBox(s.container) && s.plants > 0 && s.trays >= 0);
 function readPlan(text) {
   const d = JSON.parse(text);
-  const okPlanting = (p) => p && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && p.count > 0 && isBox(p.container) && okTrays(p.trays)
-    && (!p.potUp || (isDate(p.potUp.date) && p.potUp.count > 0 && isBox(p.potUp.container) && okTrays(p.potUp.trays)))
+  if (d?.version !== 2 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
+  const ok = (p) => p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
+    && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
     && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
-  if (d?.version !== 1 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
-  if (!d.plantings.every(okPlanting) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
+  if (!d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
   return { ...blank(), ...d };
 }
 function save() {
@@ -77,23 +77,18 @@ function ask(text, yes, no) {
 
 let state = load();
 
-// ---------- Plan ----------
-function render() {
-  const plants = [...state.plantings].sort((a, b) => a.start.localeCompare(b.start) || fullName(a).localeCompare(fullName(b)));
-  const ranges = calc.trayRanges(plants);
-  renderSummary(plants, ranges);
-  const plan = $('plan');
-  if (!plants.length) {
-    plan.replaceChildren(h('div', { className: 'empty' },
-      h('h2', {}, 'Start with a transplant date'),
-      h('p', {}, 'Add a crop and the day you want it in the garden. You’ll get dates for starting seeds and a count of the trays that need light.')));
-    return;
-  }
-  const from = Math.min(...plants.flatMap((p) => [p.start, p.transplant].map(calc.toDay))) - 2;
-  const to = Math.max(...plants.flatMap((p) => [p.start, p.transplant].map(calc.toDay))) + 3;
+// ---------- Chart ----------
+// Shared by the plan and the preview in the editor. Positions are percentages of the season.
+function scaleFor(plants) {
+  const days = plants.flatMap((p) => [p.start, p.transplant].filter(Boolean).map(calc.toDay));
+  const from = Math.min(...days) - 2;
+  const to = Math.max(...days) + 3;
   const pct = (d) => (100 * (Math.min(Math.max(d, from), to) - from)) / (to - from);
   const box = (a, b, cls) => h('span', { className: cls, style: { left: pct(a) + '%', width: pct(b) - pct(a) + '%' } });
+  return { from, to, pct, box };
+}
 
+function axis({ from, to, pct }) {
   const months = h('div', { className: 'months', 'aria-hidden': 'true' });
   const lines = h('div', { className: 'lines', 'aria-hidden': 'true' });
   const firsts = [];
@@ -112,46 +107,70 @@ function render() {
   if (frost) lines.append(h('i', { className: 'frost', style: { left: pct(calc.toDay(state.frostAvg)) + '%' } }));
   const now = inView(today());
   if (now) lines.append(h('i', { className: 'today', style: { left: pct(today()) + '%' } }));
+  return { months, lines, frost, now };
+}
 
-  const rows = plants.map((p) => {
-    const start = calc.toDay(p.start);
-    const end = calc.toDay(p.transplant);
+function bar(p, { pct, box }) {
+  const track = h('span', { className: 'track', 'aria-hidden': 'true' });
+  const start = p.start && calc.toDay(p.start);
+  const end = p.transplant && calc.toDay(p.transplant);
+  if (start && end && start < end) {
     const cut = (iso) => Math.min(Math.max(calc.toDay(iso), start), end);
     const pot = p.potUp ? cut(p.potUp.date) : end;
     const out = p.outside ? cut(p.outside) : end;
     const hard = p.harden ? Math.min(cut(p.harden), out) : out;
-    const track = h('span', { className: 'track', 'aria-hidden': 'true' });
-    if (start < end) {
-      const add = (a, b, cls) => a < b && track.append(box(a, b, cls));
-      add(start, Math.min(pot, hard), 'cells');
-      add(pot, hard, 'potted');
-      add(hard, Math.max(hard, Math.min(pot, out)), 'cells harden');
-      add(Math.max(hard, pot), out, 'potted harden');
-      add(out, end, 'outside');
-    }
-    track.append(h('span', { className: 'end', style: { left: pct(end) + '%' } }));
-    const stages = [p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
-    const notes = calc.orderNotes(p);
-    return h('button', { type: 'button', className: 'row', onclick: () => openEditor(p) },
-      h('span', { className: 'top' },
-        h('span', { className: 'name' }, `${fullName(p)} (${p.count})`),
-        h('span', { className: 'when' }, `${show(p.start)} to ${show(p.transplant)}`)),
-      stages.length ? h('span', { className: 'sr' }, stages.join(', ')) : null,
-      track,
-      notes.length ? h('span', { className: 'note' }, notes[0]) : null);
-  });
+    const add = (a, b, cls) => a < b && track.append(box(a, b, cls));
+    add(start, Math.min(pot, hard), 'cells');
+    add(pot, hard, 'potted');
+    add(hard, Math.max(hard, Math.min(pot, out)), 'cells harden');
+    add(Math.max(hard, pot), out, 'potted harden');
+    add(out, end, 'outside');
+  }
+  if (end) track.append(h('span', { className: 'end', style: { left: pct(end) + '%' } }));
+  return track;
+}
 
+function stripTrack(ranges, { box }) {
   const strip = h('span', { className: 'track', 'aria-hidden': 'true' });
   for (const r of ranges) {
     const seg = box(r.from, r.to + 1, `seg${over(r.total) ? ' over' : ''}${r.total ? '' : ' none'}`);
     seg.dataset.n = num(r.total);
     strip.append(seg);
   }
+  return strip;
+}
+
+// ---------- Plan ----------
+function render() {
+  const plants = [...state.plantings].sort((a, b) => a.start.localeCompare(b.start) || fullName(a).localeCompare(fullName(b)));
+  const ranges = calc.trayRanges(plants);
+  renderSummary(plants, ranges);
+  const plan = $('plan');
+  if (!plants.length) {
+    plan.replaceChildren(h('div', { className: 'empty' },
+      h('h2', {}, 'Start with a transplant date'),
+      h('p', {}, 'Add a crop and the day you want it in the garden. You’ll get dates for starting seeds and a count of the trays that need light.')));
+    return;
+  }
+  const scale = scaleFor(plants);
+  const { months, lines, frost, now } = axis(scale);
+  const rows = plants.map((p) => {
+    const stages = [p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
+    const notes = calc.orderNotes(p);
+    return h('button', { type: 'button', className: 'row', onclick: () => openEditor(p) },
+      h('span', { className: 'top' },
+        h('span', { className: 'name' }, `${fullName(p)} (${calc.totalPlants(p.sizes)})`),
+        h('span', { className: 'when' }, `${show(p.start)} to ${show(p.transplant)}`)),
+      stages.length ? h('span', { className: 'sr' }, stages.join(', ')) : null,
+      bar(p, scale),
+      notes.length ? h('span', { className: 'note' }, notes[0]) : null);
+  });
+
   const room = state.capacity == null ? 'Trays under lights' : `Trays under lights, room for ${num(state.capacity)}`;
   plan.replaceChildren(
     h('div', { className: 'gantt' }, months, lines, ...rows),
     h('button', { type: 'button', className: 'strip', onclick: () => openRanges(ranges) },
-      h('span', { className: 'cap' }, h('span', {}, room), h('b', {}, 'See dates')), strip),
+      h('span', { className: 'cap' }, h('span', {}, room), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
     legend(plants, frost, now));
   fitNumbers();
 }
@@ -209,51 +228,106 @@ let before = '';
 const STAGES = { pot: 'pot', harden: 'harden-set', outside: 'outside-set' };
 const allContainers = () => [...CONTAINERS, ...state.containers];
 
-function fillContainers(select, current) {
-  const list = allContainers();
-  // Keep a container that has since been removed from Setup.
-  if (current && current.id !== 'custom' && !list.some((c) => c.id === current.id)) list.push(current);
-  select.replaceChildren(...list.map((c) => h('option', { value: c.id }, c.name)), h('option', { value: 'custom' }, 'Other cell count'));
-  select.list = list;
-  select.value = current?.id || 'c72';
-}
-function getContainer(select, per) {
-  if (select.value !== 'custom') {
-    const { id, name, per: n, spots } = select.list.find((c) => c.id === select.value);
-    return { id, name, per: n, spots };
-  }
-  const n = whole(per);
-  return n ? { id: 'custom', name: `${n} per tray`, per: n, spots: 1 } : null;
-}
 const whole = (input) => { const n = Number(input.value); return input.value !== '' && Number.isInteger(n) && n > 0 ? n : null; };
 const amount = (input) => { const n = Number(input.value); return input.value !== '' && n >= 0 ? n : null; };
+
+// One row per tray size: container, trays and plants. Changing trays sets plants, and the reverse.
+// Changing the container keeps whichever of the two was typed last.
+const rows = { start: [], pot: [] };
+let potFollows = false; // potted plants still track the number started
+let rowId = 0;
+
+function sizeRow(group, size) {
+  const id = `size${++rowId}`;
+  const list = allContainers();
+  const c = size.container;
+  // Keep a container that has since been removed from Setup.
+  if (c && c.id !== 'custom' && !list.some((x) => x.id === c.id)) list.push(c);
+  const select = h('select', { id: id + '-box' }, ...list.map((x) => h('option', { value: x.id }, x.name)), h('option', { value: 'custom' }, 'Other cell count'));
+  select.value = c ? c.id : 'custom';
+  const number = (name, value, mode, step) => h('input', { id: `${id}-${name}`, type: 'number', inputMode: mode, min: '0', step, value: value == null ? '' : num(value) });
+  const per = number('per', c?.id === 'custom' ? c.per : null, 'numeric', '1');
+  const trays = number('trays', size.trays, 'decimal', '0.5');
+  const plants = number('plants', size.plants, 'numeric', '1');
+  let typed = c && size.plants != null && size.plants !== calc.plantsFor(size.trays, c.per) ? 'plants' : 'trays';
+
+  const container = () => {
+    if (select.value !== 'custom') { const x = list.find((y) => y.id === select.value); return { id: x.id, name: x.name, per: x.per, spots: x.spots }; }
+    const n = whole(per);
+    return n ? { id: 'custom', name: `${n} per tray`, per: n, spots: 1 } : null;
+  };
+  const sync = () => {
+    const x = container();
+    if (!x) return;
+    if (typed === 'trays') { const n = amount(trays); plants.value = n == null ? '' : calc.plantsFor(n, x.per); }
+    else { const n = whole(plants); trays.value = n == null ? '' : num(calc.traysFor(n, x.per)); }
+  };
+  const edited = () => { if (group === 'pot') potFollows = false; };
+  const nudge = (dir) => {
+    const n = amount(trays) ?? 0;
+    trays.value = num(Math.max(0.5, dir > 0 ? Math.floor(n * 2 + 1) / 2 : Math.ceil(n * 2 - 1) / 2));
+    typed = 'trays';
+    edited();
+    sync();
+    refresh();
+  };
+  trays.addEventListener('input', () => { typed = 'trays'; edited(); sync(); });
+  plants.addEventListener('input', () => { typed = 'plants'; edited(); sync(); });
+  select.addEventListener('input', sync);
+  per.addEventListener('input', sync);
+
+  const perRow = h('label', {}, 'Plants per tray', per);
+  const remove = h('button', { type: 'button', className: 'btn quiet', onclick: () => { edited(); rows[group] = rows[group].filter((x) => x !== row); el.remove(); refresh(); } }, 'Remove', h('span', { className: 'sr' }, ' this tray size'));
+  const el = h('div', { className: 'size' },
+    h('div', { className: 'which' }, h('label', {}, 'Container', select), remove),
+    perRow,
+    h('div', { className: 'qty' },
+      h('div', { className: 'field' }, h('label', { htmlFor: trays.id }, 'Trays'),
+        h('div', { className: 'step' },
+          h('button', { type: 'button', className: 'btn', 'aria-label': 'Half a tray less', onclick: () => nudge(-1) }, '−'),
+          trays,
+          h('button', { type: 'button', className: 'btn', 'aria-label': 'Half a tray more', onclick: () => nudge(1) }, '+'))),
+      h('label', {}, 'Plants', plants)));
+  const row = {
+    el, per, trays, plants,
+    get: () => ({ container: container(), trays: amount(trays), plants: whole(plants) }),
+    set: (n) => { typed = 'plants'; plants.value = n || ''; sync(); },
+    show: (only) => { perRow.hidden = select.value !== 'custom'; remove.hidden = only; },
+  };
+  return row;
+}
+function setRows(group, sizes) {
+  rows[group] = sizes.map((x) => sizeRow(group, x));
+  $(group === 'pot' ? 'pot-sizes' : 'sizes').replaceChildren(...rows[group].map((x) => x.el));
+}
+const box = (id) => CONTAINERS.find((c) => c.id === id);
+const fullTray = (c) => ({ container: c, trays: 1, plants: c.per });
 
 function openEditor(p) {
   editing = p || null;
   $('editor-title').textContent = p ? 'Edit planting' : 'Add planting';
   $('delete').hidden = !p;
-  $('crop').value = p?.crop || 'tomatoes';
-  $('crop-name').value = p?.cropName || '';
-  $('variety').value = p?.variety || '';
-  $('transplant').value = p?.transplant || '';
-  $('start').value = p?.start || '';
-  $('count').value = p?.count ?? '';
-  fillContainers($('container'), p?.container);
-  $('per').value = p?.container.id === 'custom' ? p.container.per : '';
-  $('trays').value = p?.trays ?? '';
-  on = { pot: !!p?.potUp, harden: !!p?.harden, outside: !!p?.outside };
-  $('pot-date').value = p?.potUp?.date || '';
-  $('pot-count').value = p?.potUp?.count ?? '';
-  fillContainers($('pot-container'), p?.potUp?.container || CONTAINERS.find((c) => c.id === 'p350'));
-  $('pot-per').value = p?.potUp?.container.id === 'custom' ? p.potUp.container.per : '';
-  $('pot-trays').value = p?.potUp?.trays ?? '';
-  $('harden').value = p?.harden || '';
-  $('outside').value = p?.outside || '';
+  fill(p || { crop: 'tomatoes', sizes: [fullTray(box('c72'))] });
   for (const el of $('form').querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
-  refresh();
   $('editor').showModal();
+  refresh();
   $('form').querySelector('.sheet-body').scrollTop = 0;
   before = JSON.stringify(read());
+}
+
+function fill(p) {
+  $('crop').value = p.crop;
+  $('crop-name').value = p.cropName || '';
+  $('variety').value = p.variety || '';
+  $('transplant').value = p.transplant || '';
+  $('start').value = p.start || '';
+  setRows('start', p.sizes);
+  on = { pot: !!p.potUp, harden: p.harden != null, outside: p.outside != null };
+  $('pot-date').value = p.potUp?.date || '';
+  setRows('pot', p.potUp?.sizes || []);
+  potFollows = rows.pot.length === 1 && calc.totalPlants(p.sizes) === p.potUp.sizes[0].plants;
+  $('harden').value = p.harden || '';
+  $('outside').value = p.outside || '';
 }
 
 function read() {
@@ -263,25 +337,30 @@ function read() {
     variety: $('variety').value.trim(),
     transplant: $('transplant').value,
     start: $('start').value,
-    count: whole($('count')),
-    container: getContainer($('container'), $('per')),
-    trays: amount($('trays')),
-    potUp: on.pot ? { date: $('pot-date').value, count: whole($('pot-count')), container: getContainer($('pot-container'), $('pot-per')), trays: amount($('pot-trays')) } : null,
+    sizes: rows.start.map((x) => x.get()),
+    potUp: on.pot ? { date: $('pot-date').value, sizes: rows.pot.map((x) => x.get()) } : null,
     harden: on.harden ? $('harden').value : null,
     outside: on.outside ? $('outside').value : null,
   };
 }
 
-// Suggestions only ever fill a field when tapped.
+// Suggestions only ever fill a field when tapped. Focus stays on the button, because focusing a
+// date field opens the phone's date picker.
 function hint(id, text, input, dates) {
   const el = $(id);
-  const chips = [...new Set(dates || [])].filter((d) => d !== $(input).value);
-  el.replaceChildren(...(text ? [h('div', {}, text)] : []));
-  if (chips.length) {
-    el.append(h('div', { className: 'chips' }, ...chips.map((d) => h('button', {
-      type: 'button', className: 'chip', onclick: () => { $(input).value = d; $(input).removeAttribute('aria-invalid'); refresh(); $(input).focus({ preventScroll: true }); },
-    }, `Use ${show(d)}`))));
+  const list = [...new Set(dates || [])];
+  if (el.dataset.key !== text + list) {
+    el.dataset.key = text + list;
+    el.replaceChildren(...(text ? [h('div', {}, text)] : []));
+    if (list.length) {
+      el.append(h('div', { className: 'chips' }, ...list.map((d) => {
+        const chip = h('button', { type: 'button', className: 'chip', onclick: () => { $(input).value = d; $(input).removeAttribute('aria-invalid'); refresh(); } }, show(d));
+        chip.dataset.date = d;
+        return chip;
+      })));
+    }
   }
+  for (const chip of el.querySelectorAll('.chip')) chip.setAttribute('aria-pressed', String(chip.dataset.date === $(input).value));
 }
 const about = ([a, b]) => {
   const w = (n) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'week' : 'weeks'}`;
@@ -293,11 +372,12 @@ const about = ([a, b]) => {
 const weeksText = ([a, b]) => (a === b ? `${a} weeks` : `${a} to ${b} weeks`);
 
 function refresh() {
+  $('light').textContent = '';
+  if (on.pot && potFollows) rows.pot[0].set(calc.totalPlants(rows.start.map((x) => x.get())));
   const v = read();
   const crop = cropOf(v.crop);
   $('crop-name-row').hidden = v.crop !== 'other';
-  $('per-row').hidden = $('container').value !== 'custom';
-  $('pot-per-row').hidden = $('pot-container').value !== 'custom';
+  for (const list of [rows.start, rows.pot]) list.forEach((x) => x.show(list.length === 1));
   for (const [k, id] of Object.entries(STAGES)) {
     $(id).hidden = !on[k];
     document.querySelector(`[data-add="${k}"]`).hidden = !!on[k];
@@ -313,15 +393,11 @@ function refresh() {
   if (range) hint('hint-start', `Johnny’s suggests ${weeksText(crop.weeks)} before transplant: ${span(...range)}.`, 'start', range);
   else hint('hint-start', crop && !v.transplant ? 'Set the transplant date to see when to start.' : '', 'start');
 
-  const auto = (count, box, id) => {
-    const n = count && box ? calc.traysFor(count, box) : null;
-    $(id).placeholder = n == null ? '' : num(n);
-    return n == null ? '' : `Leave blank for ${num(n)}. Type 0.5 if it shares a tray.`;
-  };
-  $('hint-trays').textContent = auto(v.count, v.container, 'trays');
-  $('hint-pot-trays').textContent = on.pot ? auto(v.potUp.count, v.potUp.container, 'pot-trays') : '';
+  const total = (sizes) => (sizes.length > 1 ? `Total: ${calc.totalPlants(sizes)} plants in ${trayText(sizes.reduce((n, x) => n + (x.trays || 0), 0))}` : '');
+  $('total').textContent = total(v.sizes);
+  $('pot-total').textContent = on.pot ? total(v.potUp.sizes) : '';
 
-  const halfway = calc.potUpSuggestion(crop, v.container, v.start, v.transplant);
+  const halfway = calc.potUpSuggestion(crop, v.sizes, v.start, v.transplant);
   const potBtn = document.querySelector('[data-add="pot"]');
   potBtn.textContent = halfway ? `Add pot up (suggested ${show(halfway)})` : 'Add pot up';
   hint('hint-pot', `${halfway ? 'Halfway between start and transplant. ' : ''}Go by the plant: seedlings can move once they have one or two sets of true leaves.`, 'pot-date', halfway && [halfway]);
@@ -330,12 +406,37 @@ function refresh() {
   const os = calc.outsideSuggestion(v.transplant);
   hint('hint-outside', 'Frees their space under the lights.', 'outside', os && [os]);
 
-  const light = $('light');
-  light.className = '';
+  renderPreview(v, range);
+}
+
+// The planting being edited, drawn against the rest of the plan as dates are filled in.
+function renderPreview(v, range) {
+  const el = $('preview');
+  if (!v.transplant) { el.replaceChildren('Your timeline appears here once you set a transplant date.'); return; }
+  const ready = (sizes) => sizes.every((x) => x.container && x.plants && x.trays != null);
+  const draft = { ...v, potUp: v.potUp?.date && ready(v.potUp.sizes) ? v.potUp : null };
+  const others = state.plantings.filter((p) => p.id !== editing?.id);
+  const guess = !v.start && range ? { start: range[0], transplant: v.transplant } : null;
+  const scale = scaleFor([...others, draft, ...(guess ? [guess] : [])]);
+  const { months, lines } = axis(scale);
+  const track = bar(draft, scale);
+  if (guess) track.prepend(scale.box(calc.toDay(guess.start), calc.toDay(guess.transplant), 'ghost'));
+  const counted = v.start && ready(v.sizes);
+  const ranges = calc.trayRanges(counted ? [...others, draft] : others);
   const notes = calc.orderNotes(v);
-  if (notes.length) { light.textContent = notes[0]; light.className = 'error'; } else if (v.start && v.transplant && v.count && v.container && (!v.potUp || (v.potUp.date && v.potUp.count && v.potUp.container))) {
-    light.textContent = 'Under lights: ' + calc.trayRanges([v]).map((r) => `${trayText(r.total)} ${span(r.from, r.to)}`).join(', ');
-  } else light.textContent = '';
+  const mine = counted ? calc.trayRanges([draft]) : [];
+  const bad = mine.length ? ranges.filter((r) => over(r.total) && r.to >= mine[0].from && r.from <= mine.at(-1).to) : [];
+  const worst = bad.reduce((a, r) => (!a || r.total > a.total ? r : a), null);
+  let text = 'Trays under lights for your whole plan';
+  if (notes.length) text = notes[0];
+  else if (!v.start) text = guess ? 'Dashed: the suggested start. Set a start date.' : 'Set a start date.';
+  else if (worst) text = `${num(worst.total - state.capacity)} over your ${trayText(state.capacity)}, ${span(worst.from, worst.to)}`;
+  else if (state.capacity != null && counted) text = `Fits. Your lights hold ${trayText(state.capacity)}.`;
+  el.replaceChildren(
+    h('div', { className: 'gantt' }, months, lines, h('div', { className: 'draft' }, track)),
+    h('div', { className: 'strip' }, stripTrack(ranges, scale)),
+    h('div', { className: `cap2${notes.length || worst ? ' over' : ''}` }, text));
+  fitNumbers();
 }
 
 function addStage(k) {
@@ -343,13 +444,16 @@ function addStage(k) {
   const crop = cropOf(v.crop);
   on[k] = true;
   if (k === 'pot') {
-    const s = calc.potUpSuggestion(crop, v.container, v.start, v.transplant);
+    const s = calc.potUpSuggestion(crop, v.sizes, v.start, v.transplant);
     $('pot-date').value = s || '';
-    $('pot-count').value = v.count ?? '';
-    // Move up to the crop's usual size if it is a real step up, otherwise to pots.
-    const usual = s && CONTAINERS.find((c) => c.per === crop.typical);
-    $('pot-container').value = usual ? usual.id : 'p350';
-    $('pot-trays').value = '';
+    // Cells that are already big enough stay as they are. The rest move up to the crop's usual
+    // size if that is a real step up, otherwise to pots.
+    const small = v.sizes.filter((x) => calc.needsPotUp(crop, x.container));
+    const keep = small.length ? v.sizes.filter((x) => x.container && !small.includes(x)) : [];
+    const to = (small.length && CONTAINERS.find((c) => c.per === crop.typical)) || box('p350');
+    const plants = calc.totalPlants(small.length ? small : v.sizes);
+    setRows('pot', [{ container: to, plants, trays: calc.traysFor(plants, to.per) }, ...keep]);
+    potFollows = !keep.length;
   }
   if (k === 'harden') $('harden').value = calc.hardenSuggestion(v.transplant) || '';
   if (k === 'outside') $('outside').value = calc.outsideSuggestion(v.transplant) || '';
@@ -357,30 +461,43 @@ function addStage(k) {
   $(STAGES[k]).scrollIntoView({ block: 'nearest' });
 }
 
+function addSize(group) {
+  const used = rows[group].map((x) => x.get().container?.id);
+  const next = ['c72', 'c50', 'p350', 'c128', 'c36', 'c200', 'p525'].find((id) => !used.includes(id)) || 'c72';
+  const row = sizeRow(group, fullTray(box(next)));
+  rows[group].push(row);
+  $(group === 'pot' ? 'pot-sizes' : 'sizes').append(row.el);
+  if (group === 'pot') potFollows = false;
+  refresh();
+  row.el.scrollIntoView({ block: 'nearest' });
+}
+
 function submit(e) {
   e.preventDefault();
   const v = read();
   const bad = [];
-  const need = (ok, id, text) => { $(id).toggleAttribute('aria-invalid', false); if (!ok) { $(id).setAttribute('aria-invalid', 'true'); bad.push([id, text]); } };
-  const okAmount = (id) => $(id).validity.badInput === false && ($(id).value === '' || Number($(id).value) >= 0);
-  need(v.crop !== 'other' || v.cropName, 'crop-name', 'Enter a crop name.');
-  need(v.transplant, 'transplant', 'Choose a transplant date.');
-  need(v.start, 'start', 'Choose a start date.');
-  need(v.count, 'count', 'Enter how many plants, as a whole number.');
-  need(v.container, 'per', 'Enter how many plants fit in a tray.');
-  need(okAmount('trays'), 'trays', 'Trays used must be 0 or more.');
+  const need = (ok, el, text) => { if (ok) el.removeAttribute('aria-invalid'); else { el.setAttribute('aria-invalid', 'true'); bad.push([el, text]); } };
+  const needSizes = (list) => list.forEach((x) => {
+    const got = x.get();
+    need(got.container, x.per, 'Enter how many plants fit in a tray.');
+    need(got.plants, x.plants, 'Enter trays or plants, as a whole number of plants.');
+    need(got.trays != null, x.trays, 'Enter how many trays.');
+  });
+  need(v.crop !== 'other' || v.cropName, $('crop-name'), 'Enter a crop name.');
+  need(v.transplant, $('transplant'), 'Choose a transplant date.');
+  need(v.start, $('start'), 'Choose a start date.');
+  needSizes(rows.start);
   if (v.potUp) {
-    need(v.potUp.date, 'pot-date', 'Choose a pot-up date, or remove potting up.');
-    need(v.potUp.count, 'pot-count', 'Enter how many plants you will pot up.');
-    need(v.potUp.container, 'pot-per', 'Enter how many plants fit in a tray after potting up.');
-    need(okAmount('pot-trays'), 'pot-trays', 'Trays used must be 0 or more.');
+    need(v.potUp.date, $('pot-date'), 'Choose a pot-up date, or remove potting up.');
+    needSizes(rows.pot);
   }
-  if (on.harden) need(v.harden, 'harden', 'Choose when hardening off begins, or remove it.');
-  if (on.outside) need(v.outside, 'outside', 'Choose when plants go outside for good, or remove it.');
+  if (on.harden) need(v.harden, $('harden'), 'Choose when hardening off begins, or remove it.');
+  if (on.outside) need(v.outside, $('outside'), 'Choose when plants go outside for good, or remove it.');
+  $('light').textContent = bad.length ? bad[0][1] : '';
   if (bad.length) {
-    $('light').textContent = bad[0][1];
-    $('light').className = 'error';
-    $(bad[0][0]).focus();
+    const el = bad[0][0];
+    el.scrollIntoView({ block: 'center' });
+    if (el.type !== 'date') el.focus({ preventScroll: true }); // focusing a date opens its picker
     return;
   }
   if (editing) state.plantings = state.plantings.map((p) => (p.id === editing.id ? { ...v, id: p.id } : p));
@@ -473,7 +590,9 @@ $('form').addEventListener('input', (e) => { e.target.removeAttribute('aria-inva
 $('form').addEventListener('click', (e) => {
   const add = e.target.closest('[data-add]');
   const remove = e.target.closest('[data-remove]');
+  const size = e.target.closest('[data-size]');
   if (add) addStage(add.dataset.add);
+  if (size) addSize(size.dataset.size);
   if (remove) { on[remove.dataset.remove] = false; refresh(); }
 });
 $('cancel').onclick = closeEditor;
@@ -500,13 +619,11 @@ navigator.storage?.persist?.().catch(() => {});
 render();
 
 // On claude.ai a new version reloads the page. Bring back a half-finished planting.
-const FIELDS = ['crop', 'crop-name', 'variety', 'transplant', 'start', 'count', 'container', 'per', 'trays', 'pot-date', 'pot-count', 'pot-container', 'pot-per', 'pot-trays', 'harden', 'outside'];
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ($('editor').open ? { id: editing?.id ?? null, on, values: FIELDS.map((id) => $(id).value) } : {}));
+hot?.snapshot?.(() => ($('editor').open ? { id: editing?.id ?? null, draft: read() } : {}));
 hot?.ready?.((d) => {
-  if (!d?.values || $('editor').open) return;
+  if (!d?.draft?.sizes || $('editor').open) return;
   openEditor(state.plantings.find((p) => p.id === d.id));
-  FIELDS.forEach((id, i) => { $(id).value = d.values[i]; });
-  on = { ...d.on };
+  fill(d.draft);
   refresh();
 });

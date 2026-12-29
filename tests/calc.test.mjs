@@ -6,13 +6,14 @@ import * as c from '../js/calc.js';
 const crop = (id) => CROPS.find((x) => x.id === id);
 const box = (id) => CONTAINERS.find((x) => x.id === id);
 const summary = (ps) => c.trayRanges(ps).map((r) => [c.toISO(r.from), c.toISO(r.to), r.total]);
+const one = (id, plants, trays) => [{ container: box(id), plants, trays }];
 const tomatoes = {
-  start: '2027-03-27', transplant: '2027-05-15', count: 36, container: box('c72'),
-  potUp: { date: '2027-04-18', count: 36, container: box('p350') }, outside: '2027-05-12',
+  start: '2027-03-27', transplant: '2027-05-15', sizes: one('c72', 72, 1),
+  potUp: { date: '2027-04-18', sizes: one('p350', 36, 2) }, outside: '2027-05-12',
 };
 const peppers = {
-  start: '2027-03-20', transplant: '2027-05-29', count: 36, container: box('c72'),
-  potUp: { date: '2027-05-01', count: 36, container: box('p350') },
+  start: '2027-03-20', transplant: '2027-05-29', sizes: one('c72', 72, 1),
+  potUp: { date: '2027-05-01', sizes: one('p350', 36, 2) },
 };
 
 test('start range counts back from transplant', () => {
@@ -26,10 +27,11 @@ test('set-out range is relative to last frost', () => {
 });
 
 test('pot-up is suggested halfway, only from cells smaller than typical', () => {
-  const s = (id) => c.potUpSuggestion(crop('tomatoes'), box(id), '2027-03-27', '2027-05-15');
+  const s = (id) => c.potUpSuggestion(crop('tomatoes'), [].concat(id).flatMap((x) => one(x, 1, 1)), '2027-03-27', '2027-05-15');
   assert.equal(s('c72'), '2027-04-20');
   assert.equal(s('c50'), null);
   assert.equal(s('p350'), null);
+  assert.equal(s(['c50', 'c128']), '2027-04-20');
 });
 
 test('hardening off is one week before transplant', () => {
@@ -37,12 +39,19 @@ test('hardening off is one week before transplant', () => {
   assert.equal(c.outsideSuggestion('2027-05-15'), '2027-05-12');
 });
 
-test('trays round up, multiply by spots, and can be overridden', () => {
-  assert.equal(c.traysFor(72, box('c72')), 1);
-  assert.equal(c.traysFor(73, box('c72')), 2);
-  assert.equal(c.traysFor(36, box('p350')), 2);
-  assert.equal(c.traysFor(10, { per: 10, spots: 2 }), 2);
-  assert.equal(c.traysFor(36, box('c72'), 0.5), 0.5);
+test('trays and plants convert both ways, in half trays', () => {
+  assert.equal(c.plantsFor(2.5, 72), 180);
+  assert.equal(c.traysFor(180, 72), 2.5);
+  assert.equal(c.traysFor(36, 72), 0.5);
+  assert.equal(c.traysFor(37, 72), 1);
+  assert.equal(c.traysFor(73, 72), 1.5);
+  for (const { per } of CONTAINERS) for (let n = 1; n <= 12; n++) assert.equal(c.traysFor(c.plantsFor(n / 2, per), per), n / 2);
+});
+
+test('a planting can mix tray sizes, and big containers use more space', () => {
+  const sizes = [...one('c72', 144, 2), ...one('c50', 25, 0.5), { container: { per: 10, spots: 2 }, plants: 10, trays: 1 }];
+  assert.equal(c.totalPlants(sizes), 179);
+  assert.equal(c.lightSpace(sizes), 4.5);
 });
 
 test('tray counts by date range match the spec example', () => {
@@ -61,16 +70,16 @@ test('hardening off alone does not free light space', () => {
 });
 
 test('space freed on a date is reused that date, and equal totals merge', () => {
-  const a = { start: '2027-03-01', transplant: '2027-04-01', count: 10, container: box('c50') };
-  const b = { start: '2027-04-01', transplant: '2027-05-01', count: 10, container: box('c50') };
+  const a = { start: '2027-03-01', transplant: '2027-04-01', sizes: one('c50', 50, 1) };
+  const b = { start: '2027-04-01', transplant: '2027-05-01', sizes: one('c50', 50, 1) };
   const r = c.trayRanges([a, b]);
   assert.deepEqual(summary([a, b]), [['2027-03-01', '2027-04-30', 1]]);
   assert.equal(r[0].parts.length, 2);
 });
 
 test('a gap between plantings shows as zero', () => {
-  const a = { start: '2027-03-01', transplant: '2027-04-01', count: 10, container: box('c50') };
-  const b = { start: '2027-04-10', transplant: '2027-05-01', count: 10, container: box('c50') };
+  const a = { start: '2027-03-01', transplant: '2027-04-01', sizes: one('c50', 50, 1) };
+  const b = { start: '2027-04-10', transplant: '2027-05-01', sizes: one('c50', 50, 1) };
   assert.deepEqual(summary([a, b])[1], ['2027-04-01', '2027-04-09', 0]);
 });
 
