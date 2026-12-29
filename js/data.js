@@ -34,6 +34,7 @@ export const CROPS = [
 
 // per: plants per tray. spots: tray spots used under the lights.
 export const CONTAINERS = [
+  { id: 'c18', name: '18-cell flat', per: 18, spots: 1 },
   { id: 'c24', name: '24-cell flat', per: 24, spots: 1 },
   { id: 'c36', name: '36-cell insert', per: 36, spots: 1 },
   { id: 'c38', name: '38-cell flat', per: 38, spots: 1 },

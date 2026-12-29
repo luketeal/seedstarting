@@ -183,6 +183,7 @@ Each needs a name, plants per tray, and tray spots used (default 1). The standar
 
 | Container | Plants per tray |
 |---|---|
+| 18-cell flat | 18 |
 | 24-cell flat | 24 |
 | 36-cell insert (six 6-packs) | 36 |
 | 38-cell flat | 38 |
@@ -193,7 +194,7 @@ Each needs a name, plants per tray, and tray spots used (default 1). The standar
 | 3½" square pots | 18 |
 | 5¼" square pots | 8 |
 
-Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/methods-tools-supplies/seed-starting-transplanting/domes-flats-trays-comparison-chart-pdf.html) for flats; pot counts via search summary.
+Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/methods-tools-supplies/seed-starting-transplanting/domes-flats-trays-comparison-chart-pdf.html) for flats; pot counts via search summary. The 18-cell flat is not sold by Johnny's; the project owner uses one that fits a 1020 tray.
 
 ## Sources and what each is used for
 
