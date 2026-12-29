@@ -64,6 +64,27 @@ test('tray counts by date range match the spec example', () => {
   ]);
 });
 
+test('every crop has germination days, and the later date is the default', () => {
+  for (const k of CROPS) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
+  assert.deepEqual(c.matRange(crop('peppers'), '2027-03-20'), ['2027-03-27', '2027-04-03']);
+  assert.equal(c.matRange(null, '2027-03-20'), null);
+});
+
+test('trays on a heat mat count on the mat and still under the lights', () => {
+  const a = { ...peppers, mat: '2027-04-03' };
+  const b = { ...tomatoes, mat: '2027-04-08' };
+  const mats = c.trayRanges([a, b], c.matSpans).map((r) => [c.toISO(r.from), c.toISO(r.to), r.total]);
+  assert.deepEqual(mats, [['2027-03-20', '2027-03-26', 1], ['2027-03-27', '2027-04-02', 2], ['2027-04-03', '2027-04-07', 1]]);
+  assert.deepEqual(summary([a, b]), summary([peppers, tomatoes]));
+  assert.deepEqual(c.trayRanges([peppers], c.matSpans), []);
+});
+
+test('potting up ends time on the mat, and a late mat date gives a note', () => {
+  const p = { ...tomatoes, mat: '2027-05-01' };
+  assert.equal(c.toISO(c.matSpans(p)[0].to), '2027-04-18');
+  assert.equal(c.orderNotes(p).length, 1);
+});
+
 test('hardening off alone does not free light space', () => {
   const p = { ...tomatoes, potUp: null, outside: null, harden: '2027-05-08' };
   assert.deepEqual(summary([p]), [['2027-03-27', '2027-05-14', 1]]);

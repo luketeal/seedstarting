@@ -23,6 +23,12 @@ export function potUpSuggestion(crop, sizes, start, transplant) {
   return toISO(a + Math.floor((toDay(transplant) - a) / 2));
 }
 
+// Off the heat mat: [soonest, latest]. The latest is the default, so a mat is not counted as free too early.
+export function matRange(crop, start) {
+  if (!crop || !start) return null;
+  return crop.sprout.map((n) => addDays(start, n));
+}
+
 export const hardenSuggestion = (transplant) => (transplant ? addDays(transplant, -HARDEN_DAYS) : null);
 export const outsideSuggestion = (transplant) => (transplant ? addDays(transplant, -OUTSIDE_DAYS) : null);
 
@@ -47,10 +53,18 @@ export function lightSpans(p) {
   return [{ from: start, to: pot, trays: first }, { from: pot, to: end, trays: second }].filter((s) => s.from < s.to);
 }
 
+// Tray spots on heat mats. Mats sit under the lights, so lightSpans counts these trays too.
+export function matSpans(p) {
+  if (!p.mat) return [];
+  const from = toDay(p.start);
+  const to = Math.min(...[p.mat, p.potUp?.date, p.outside, p.transplant].filter(Boolean).map(toDay));
+  return from < to ? [{ from, to, trays: lightSpace(p.sizes) }] : [];
+}
+
 // Date ranges with the same total. `to` is inclusive. `parts` shows which plantings use the
 // space, and has more than one entry if the mix changes while the total stays the same.
-export function trayRanges(plantings) {
-  const spans = plantings.flatMap((p) => lightSpans(p).map((s) => ({ ...s, planting: p })));
+export function trayRanges(plantings, spansOf = lightSpans) {
+  const spans = plantings.flatMap((p) => spansOf(p).map((s) => ({ ...s, planting: p })));
   const edges = [...new Set(spans.flatMap((s) => [s.from, s.to]))].sort((a, b) => a - b);
   const ranges = [];
   for (let i = 0; i < edges.length - 1; i++) {
@@ -69,9 +83,13 @@ export function trayRanges(plantings) {
 // Plain-language notes about dates that are out of sequence. These never block saving.
 export function orderNotes(p) {
   const notes = [];
-  const { start, transplant, harden, outside } = p;
+  const { start, transplant, harden, outside, mat } = p;
   const pot = p.potUp?.date;
   if (start && transplant && start >= transplant) notes.push('The start date is not before the transplant date.');
+  if (mat && start && mat <= start) notes.push('Coming off the heat mat is not after the start date.');
+  if (mat && transplant && mat > transplant) notes.push('Coming off the heat mat is after the transplant date.');
+  if (mat && pot && mat > pot) notes.push('Coming off the heat mat is after potting up.');
+  if (mat && outside && mat > outside) notes.push('Coming off the heat mat is after the plants go outside for good.');
   if (pot && start && pot <= start) notes.push('Potting up is not after the start date.');
   if (pot && transplant && pot >= transplant) notes.push('Potting up is not before the transplant date.');
   if (pot && outside && pot > outside) notes.push('Potting up is after the plants go outside for good.');

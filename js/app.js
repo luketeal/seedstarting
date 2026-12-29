@@ -3,7 +3,7 @@ import * as calc from './calc.js';
 
 const KEY = 'seedstarting.v2';
 const $ = (id) => document.getElementById(id);
-const blank = () => ({ version: 2, capacity: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
+const blank = () => ({ version: 2, capacity: null, mats: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
 
 // ---------- Storage ----------
 let canSave = true;
@@ -26,7 +26,7 @@ function readPlan(text) {
   if (d?.version !== 2 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
   const ok = (p) => p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
     && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
-    && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
+    && (!p.mat || isDate(p.mat)) && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
   if (!d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
   return { ...blank(), ...d };
 }
@@ -58,7 +58,9 @@ const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 const cropOf = (id) => CROPS.find((c) => c.id === id) || null;
 const nameOf = (p) => (p.crop === 'other' ? p.cropName : cropOf(p.crop)?.name || p.crop);
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
-const over = (total) => state.capacity != null && total > state.capacity;
+const over = (total, room = state.capacity) => room != null && total > room;
+const usesMats = (plants) => plants.some((p) => p.mat);
+const worstOf = (ranges) => ranges.reduce((a, r) => (!a || r.total > a.total ? r : a), null);
 
 // In-page confirmation: some hosts block the browser's own confirm box.
 function ask(text, yes, no) {
@@ -120,7 +122,9 @@ function bar(p, { pct, box }) {
     const out = p.outside ? cut(p.outside) : end;
     const hard = p.harden ? Math.min(cut(p.harden), out) : out;
     const add = (a, b, cls) => a < b && track.append(box(a, b, cls));
-    add(start, Math.min(pot, hard), 'cells');
+    const warm = p.mat ? Math.min(cut(p.mat), pot, hard) : start;
+    add(start, warm, 'mat');
+    add(warm, Math.min(pot, hard), 'cells');
     add(pot, hard, 'potted');
     add(hard, Math.max(hard, Math.min(pot, out)), 'cells harden');
     add(Math.max(hard, pot), out, 'potted harden');
@@ -130,10 +134,10 @@ function bar(p, { pct, box }) {
   return track;
 }
 
-function stripTrack(ranges, { box }) {
+function stripTrack(ranges, { box }, room = state.capacity) {
   const strip = h('span', { className: 'track', 'aria-hidden': 'true' });
   for (const r of ranges) {
-    const seg = box(r.from, r.to + 1, `seg${over(r.total) ? ' over' : ''}${r.total ? '' : ' none'}`);
+    const seg = box(r.from, r.to + 1, `seg${over(r.total, room) ? ' over' : ''}${r.total ? '' : ' none'}`);
     seg.dataset.n = num(r.total);
     strip.append(seg);
   }
@@ -144,7 +148,8 @@ function stripTrack(ranges, { box }) {
 function render() {
   const plants = [...state.plantings].sort((a, b) => a.start.localeCompare(b.start) || fullName(a).localeCompare(fullName(b)));
   const ranges = calc.trayRanges(plants);
-  renderSummary(plants, ranges);
+  const mats = calc.trayRanges(plants, calc.matSpans);
+  renderSummary(plants, ranges, mats);
   const plan = $('plan');
   if (!plants.length) {
     plan.replaceChildren(h('div', { className: 'empty' },
@@ -155,7 +160,7 @@ function render() {
   const scale = scaleFor(plants);
   const { months, lines, frost, now } = axis(scale);
   const rows = plants.map((p) => {
-    const stages = [p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
+    const stages = [p.mat && `off the heat mat ${show(p.mat)}`, p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
     const notes = calc.orderNotes(p);
     return h('button', { type: 'button', className: 'row', onclick: () => openEditor(p) },
       h('span', { className: 'top' },
@@ -166,11 +171,12 @@ function render() {
       notes.length ? h('span', { className: 'note' }, notes[0]) : null);
   });
 
-  const room = state.capacity == null ? 'Trays under lights' : `Trays under lights, room for ${num(state.capacity)}`;
+  const cap = (text, room) => text + (room == null ? '' : `, room for ${num(room)}`);
   plan.replaceChildren(
     h('div', { className: 'gantt' }, months, lines, ...rows),
-    h('button', { type: 'button', className: 'strip', onclick: () => openRanges(ranges) },
-      h('span', { className: 'cap' }, h('span', {}, room), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
+    h('button', { type: 'button', className: 'strip', onclick: () => openRanges(ranges, mats) },
+      ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), stripTrack(mats, scale, state.mats)] : []),
+      h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
     legend(plants, frost, now));
   fitNumbers();
 }
@@ -185,6 +191,7 @@ function fitNumbers() {
 function legend(plants, frost, now) {
   const item = (cls, text) => h('span', {}, h('span', { className: 'swatch ' + cls }), text);
   return h('div', { className: 'legend' },
+    usesMats(plants) ? item('mat', 'On a heat mat, under lights') : null,
     item('cells', 'Under lights'),
     plants.some((p) => p.potUp) ? item('potted', 'Potted up') : null,
     plants.some((p) => p.harden) ? item('potted harden', 'Hardening off') : null,
@@ -194,7 +201,7 @@ function legend(plants, frost, now) {
     now ? item('today', 'Today') : null);
 }
 
-function renderSummary(plants, ranges) {
+function renderSummary(plants, ranges, mats) {
   const el = $('summary');
   el.replaceChildren();
   if (plants.length && ranges.length) {
@@ -206,18 +213,27 @@ function renderSummary(plants, ranges) {
       el.append(h('p', {}, `You need ${num(peak)} and have room for ${num(state.capacity)}.${bad.length > 1 ? ` ${bad.length} date ranges are over.` : ''}`));
     } else {
       el.append(h('p', { className: 'peak' }, `Up to ${trayText(peak)}, ${span(at[0].from, at[0].to)}`));
-      if (state.capacity != null) el.append(h('p', {}, `Everything fits. You have room for ${num(state.capacity)}.`));
+      if (state.capacity != null) el.append(h('p', {}, `It all fits under your lights, which hold ${trayText(state.capacity)}.`));
     }
   }
-  const missing = [state.capacity == null && 'how many trays fit under your lights', !state.frostAvg && 'your last frost'].filter(Boolean);
-  if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: openSetup }, `Set ${missing.join(' and ')}`));
+  if (mats.length) {
+    const { total, from, to } = worstOf(mats);
+    const short = over(total, state.mats);
+    el.append(h('p', { className: short ? 'over' : '' }, `Heat mats: ${short ? `short by ${trayText(total - state.mats)}` : `up to ${trayText(total)}`}, ${span(from, to)}.`));
+  }
+  const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', !state.frostAvg && 'your last frost'].filter(Boolean);
+  if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: openSetup }, `Set ${new Intl.ListFormat('en').format(missing)}`));
 }
 
-function openRanges(ranges) {
-  const uses = (part) => part.uses.map((u) => `${fullName(u.planting)} ${num(u.trays)}`).join(' · ') || 'Lights are empty';
-  $('ranges-body').replaceChildren(...ranges.map((r) => h('div', { className: `range${over(r.total) ? ' over' : ''}` },
-    h('h3', {}, h('span', {}, span(r.from, r.to)), h('span', {}, trayText(r.total) + (over(r.total) ? `, ${num(r.total - state.capacity)} over` : ''))),
-    ...(r.parts.length === 1 ? [h('p', {}, uses(r.parts[0]))] : r.parts.map((x) => h('p', {}, `${span(x.from, x.to)}: ${uses(x)}`))))));
+function openRanges(ranges, mats) {
+  const uses = (part) => part.uses.map((u) => `${fullName(u.planting)} ${num(u.trays)}`).join(' · ') || 'Empty';
+  const list = (all, room) => all.map((r) => h('div', { className: `range${over(r.total, room) ? ' over' : ''}` },
+    h('h4', {}, h('span', {}, span(r.from, r.to)), h('span', {}, trayText(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : ''))),
+    ...(r.parts.length === 1 ? [h('p', {}, uses(r.parts[0]))] : r.parts.map((x) => h('p', {}, `${span(x.from, x.to)}: ${uses(x)}`)))));
+  const group = (text) => h('h3', { className: 'group' }, text);
+  $('ranges-body').replaceChildren(
+    ...(mats.length ? [group('On heat mats'), ...list(mats, state.mats)] : []),
+    group('Under lights'), ...list(ranges, state.capacity));
   $('ranges').showModal();
 }
 
@@ -225,7 +241,7 @@ function openRanges(ranges) {
 let editing = null; // the planting being edited, or null when adding
 let on = {}; // optional stages that are switched on
 let before = '';
-const STAGES = { pot: 'pot', harden: 'harden-set', outside: 'outside-set' };
+const STAGES = { mat: 'mat-set', pot: 'pot', harden: 'harden-set', outside: 'outside-set' };
 const allContainers = () => [...CONTAINERS, ...state.containers];
 
 const whole = (input) => { const n = Number(input.value); return input.value !== '' && Number.isInteger(n) && n > 0 ? n : null; };
@@ -322,10 +338,11 @@ function fill(p) {
   $('transplant').value = p.transplant || '';
   $('start').value = p.start || '';
   setRows('start', p.sizes);
-  on = { pot: !!p.potUp, harden: p.harden != null, outside: p.outside != null };
+  on = { mat: p.mat != null, pot: !!p.potUp, harden: p.harden != null, outside: p.outside != null };
   $('pot-date').value = p.potUp?.date || '';
   setRows('pot', p.potUp?.sizes || []);
   potFollows = rows.pot.length === 1 && calc.totalPlants(p.sizes) === p.potUp.sizes[0].plants;
+  $('mat').value = p.mat || '';
   $('harden').value = p.harden || '';
   $('outside').value = p.outside || '';
 }
@@ -338,6 +355,7 @@ function read() {
     transplant: $('transplant').value,
     start: $('start').value,
     sizes: rows.start.map((x) => x.get()),
+    mat: on.mat ? $('mat').value : null,
     potUp: on.pot ? { date: $('pot-date').value, sizes: rows.pot.map((x) => x.get()) } : null,
     harden: on.harden ? $('harden').value : null,
     outside: on.outside ? $('outside').value : null,
@@ -397,6 +415,14 @@ function refresh() {
   $('total').textContent = total(v.sizes);
   $('pot-total').textContent = on.pot ? total(v.potUp.sizes) : '';
 
+  const off = calc.matRange(crop, v.start);
+  document.querySelector('[data-add="mat"]').textContent = crop?.cool ? 'Add heat mat (not usually needed)' : 'Add heat mat';
+  hint('hint-mat', [
+    crop?.cool && `${crop.name} germinates best in cool soil, below 70°F, so a mat may not help.`,
+    crop && `Takes ${crop.sprout.join(' to ')} days to sprout (${crop.sproutFrom}).`,
+    'Move trays off once about half have sprouted. They count as under lights the whole time.',
+  ].filter(Boolean).join(' '), 'mat', off);
+
   const halfway = calc.potUpSuggestion(crop, v.sizes, v.start, v.transplant);
   const potBtn = document.querySelector('[data-add="pot"]');
   potBtn.textContent = halfway ? `Add pot up (suggested ${show(halfway)})` : 'Add pot up';
@@ -425,17 +451,26 @@ function renderPreview(v, range) {
   const ranges = calc.trayRanges(counted ? [...others, draft] : others);
   const notes = calc.orderNotes(v);
   const mine = counted ? calc.trayRanges([draft]) : [];
-  const bad = mine.length ? ranges.filter((r) => over(r.total) && r.to >= mine[0].from && r.from <= mine.at(-1).to) : [];
-  const worst = bad.reduce((a, r) => (!a || r.total > a.total ? r : a), null);
+  const mats = calc.trayRanges(counted ? [...others, draft] : others, calc.matSpans);
+  const myMats = counted ? calc.trayRanges([draft], calc.matSpans) : [];
+  // Only dates this planting is part of.
+  const short = (name, all, own, room) => {
+    const r = own.length && worstOf(all.filter((x) => over(x.total, room) && x.to >= own[0].from && x.from <= own.at(-1).to));
+    return r ? `${name}: ${num(r.total - room)} over your ${trayText(room)}, ${span(r.from, r.to)}` : null;
+  };
+  const problems = [short('Heat mats', mats, myMats, state.mats), short('Lights', ranges, mine, state.capacity)].filter(Boolean);
   let text = 'Trays under lights for your whole plan';
   if (notes.length) text = notes[0];
   else if (!v.start) text = guess ? 'Dashed: the suggested start. Set a start date.' : 'Set a start date.';
-  else if (worst) text = `${num(worst.total - state.capacity)} over your ${trayText(state.capacity)}, ${span(worst.from, worst.to)}`;
-  else if (state.capacity != null && counted) text = `Fits. Your lights hold ${trayText(state.capacity)}.`;
+  else if (problems.length) text = '';
+  else if (state.capacity != null && counted) text = `Fits under your lights, which hold ${trayText(state.capacity)}.`;
+  const showMats = on.mat && mats.length;
   el.replaceChildren(
     h('div', { className: 'gantt' }, months, lines, h('div', { className: 'draft' }, track)),
-    h('div', { className: 'strip' }, stripTrack(ranges, scale)),
-    h('div', { className: `cap2${notes.length || worst ? ' over' : ''}` }, text));
+    h('div', { className: 'strip' },
+      ...(showMats ? [h('span', { className: 'cap' }, 'Heat mats'), stripTrack(mats, scale, state.mats), h('span', { className: 'cap' }, 'Lights')] : []),
+      stripTrack(ranges, scale)),
+    ...(text ? [text] : problems).map((x) => h('div', { className: `cap2${notes.length || !text ? ' over' : ''}` }, x)));
   fitNumbers();
 }
 
@@ -455,6 +490,7 @@ function addStage(k) {
     setRows('pot', [{ container: to, plants, trays: calc.traysFor(plants, to.per) }, ...keep]);
     potFollows = !keep.length;
   }
+  if (k === 'mat') $('mat').value = calc.matRange(crop, v.start)?.[1] || '';
   if (k === 'harden') $('harden').value = calc.hardenSuggestion(v.transplant) || '';
   if (k === 'outside') $('outside').value = calc.outsideSuggestion(v.transplant) || '';
   refresh();
@@ -487,6 +523,7 @@ function submit(e) {
   need(v.transplant, $('transplant'), 'Choose a transplant date.');
   need(v.start, $('start'), 'Choose a start date.');
   needSizes(rows.start);
+  if (on.mat) need(v.mat, $('mat'), 'Choose when trays come off the heat mat, or remove it.');
   if (v.potUp) {
     need(v.potUp.date, $('pot-date'), 'Choose a pot-up date, or remove potting up.');
     needSizes(rows.pot);
@@ -514,6 +551,7 @@ async function closeEditor() {
 // ---------- Setup ----------
 function openSetup() {
   $('capacity').value = state.capacity ?? '';
+  $('mats').value = state.mats ?? '';
   $('frost-avg').value = state.frostAvg;
   $('frost-safe').value = state.frostSafe;
   $('backup-note').textContent = '';
@@ -606,6 +644,7 @@ $('delete').onclick = async () => {
 };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 $('capacity').oninput = (e) => { state.capacity = amount(e.target); save(); render(); };
+$('mats').oninput = (e) => { state.mats = amount(e.target); save(); render(); };
 $('frost-avg').oninput = (e) => { state.frostAvg = e.target.value; save(); render(); };
 $('frost-safe').oninput = (e) => { state.frostSafe = e.target.value; save(); render(); };
 $('container-form').addEventListener('submit', addContainer);

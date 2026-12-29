@@ -52,6 +52,13 @@
         <button type="button" class="btn" data-size="start">Add another tray size</button>
       </fieldset>
 
+      <fieldset id="mat-set" hidden>
+        <legend>Germinate on a heat mat</legend>
+        <button type="button" class="btn quiet remove" data-remove="mat">Remove<span class="sr"> heat mat</span></button>
+        <label>Off the mat<input id="mat" type="date"></label>
+        <div class="hint" id="hint-mat"></div>
+      </fieldset>
+
       <fieldset id="pot" hidden>
         <legend>Pot up</legend>
         <button type="button" class="btn quiet remove" data-remove="pot">Remove<span class="sr"> pot up</span></button>
@@ -77,6 +84,7 @@
       </fieldset>
 
       <div class="adders" id="adders">
+        <button type="button" class="btn" data-add="mat">Add heat mat</button>
         <button type="button" class="btn" data-add="pot">Add pot up</button>
         <button type="button" class="btn" data-add="harden">Add harden off</button>
         <button type="button" class="btn" data-add="outside">Add outside for good</button>
@@ -92,7 +100,7 @@
 
 <dialog id="ranges" aria-labelledby="ranges-title">
   <header class="sheet-head">
-    <h2 id="ranges-title">Trays under lights</h2>
+    <h2 id="ranges-title">Trays by date</h2>
     <button type="button" class="btn quiet" data-close>Close</button>
   </header>
   <div class="sheet-body" id="ranges-body"></div>
@@ -105,6 +113,7 @@
   </header>
   <div class="sheet-body">
     <label class="inline">Trays that fit under your lights<input id="capacity" type="number" inputmode="decimal" min="0" step="1"></label>
+    <label class="inline">Trays that fit on your heat mats<input id="mats" type="number" inputmode="decimal" min="0" step="1"></label>
     <fieldset>
       <legend>Spring frost</legend>
       <label>Average last frost<input id="frost-avg" type="date"></label>

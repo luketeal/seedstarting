@@ -1,13 +1,13 @@
-/* Violet = under the grow lights. Green = outdoors. Orange-red = over capacity. */
+/* Amber = on a heat mat. Violet = under the grow lights. Green = outdoors. Orange-red = over capacity. */
 :root {
   --ground: #f3f5f1; --surface: #fff; --ink: #1c2420; --muted: #56625b; --line: #d3dad3;
-  --light: #a678cc; --light-2: #7a3fa8; --out: #2f7d4b; --over: #b93815; --over-bg: #fbe5dd;
+  --light: #a678cc; --light-2: #7a3fa8; --mat: #b87a00; --out: #2f7d4b; --over: #b93815; --over-bg: #fbe5dd;
   --accent: #6c3399; --on-accent: #fff; --bar-h: 4.25rem;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
     --ground: #161a18; --surface: #202623; --ink: #e9eeea; --muted: #a3afa7; --line: #3a443e;
-    --light: #8659ad; --light-2: #c08fe8; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
+    --light: #8659ad; --light-2: #c08fe8; --mat: #e3b04b; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
     --accent: #c79bea; --on-accent: #24102f;
   }
 }
@@ -16,7 +16,7 @@
 :root[data-theme=dark] {
   color-scheme: dark;
   --ground: #161a18; --surface: #202623; --ink: #e9eeea; --muted: #a3afa7; --line: #3a443e;
-  --light: #8659ad; --light-2: #c08fe8; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
+  --light: #8659ad; --light-2: #c08fe8; --mat: #e3b04b; --out: #62bd83; --over: #ff9271; --over-bg: #47241a;
   --accent: #c79bea; --on-accent: #24102f;
 }
 * { box-sizing: border-box; }
@@ -42,6 +42,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 #summary .peak { font-size: 1.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
 #summary .peak.over { color: var(--over); }
 #summary p + p { color: var(--muted); margin-top: .25rem; }
+#summary p.over { color: var(--over); font-weight: 600; }
 .empty { padding: 1.5rem 0; max-width: 34rem; }
 .empty h2 { margin-bottom: .5rem; }
 .empty p { color: var(--muted); }
@@ -64,6 +65,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .row .note { display: block; color: var(--over); font-size: .875rem; margin-top: .375rem; }
 .track { position: relative; display: block; height: 1rem; }
 .track > span { position: absolute; top: 0; bottom: 0; }
+.mat { background: var(--mat); }
 .cells { background: var(--light); }
 .potted { background: var(--light-2); }
 .harden::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--ground) 3px 5px); }
@@ -79,6 +81,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .strip .cap { display: flex; justify-content: space-between; font-size: .8125rem; color: var(--muted); margin-bottom: .25rem; }
 .strip .cap b { color: var(--accent); }
 .strip .track { height: 1.875rem; }
+.strip .track + .cap { margin-top: .375rem; }
 .strip .seg { display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-right-width: 0; font-weight: 700; font-size: .9375rem; font-variant-numeric: tabular-nums; overflow: hidden; }
 .strip .seg.over { background: var(--over); border-color: var(--over) var(--ground); color: var(--surface); }
 .strip .seg.none { background: none; border-color: transparent; }
@@ -101,6 +104,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .preview .draft { padding: .5rem 0; }
 .preview .strip { position: relative; bottom: auto; padding: 0; border: 0; cursor: default; }
 .preview .strip .track { height: 1.5rem; }
+.preview .strip .cap { margin: .125rem 0; font-size: .75rem; line-height: 1rem; }
 .preview .cap2 { margin-top: .25rem; font-variant-numeric: tabular-nums; }
 .preview .cap2.over { color: var(--over); font-weight: 600; }
 .ghost { border: 1px dashed var(--light-2); }
@@ -138,8 +142,10 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--ov
 #custom-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #container-form { display: grid; gap: .75rem; }
 .range { padding: .75rem 0; border-bottom: 1px solid var(--line); }
-.range h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; gap: 1rem; }
-.range.over h3 { color: var(--over); }
+.group { margin: 0; font-size: 1.0625rem; }
+* + .group { margin-top: 1rem; }
+.range h4 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; gap: 1rem; }
+.range.over h4 { color: var(--over); }
 .range p { font-size: .9375rem; color: var(--muted); }
 
 .ask { margin: auto; width: min(22rem, calc(100% - 2rem)); height: fit-content; border-radius: 1rem; }
