@@ -321,6 +321,8 @@ dialog.ask[open] { display: grid; gap: 1rem; padding: 1.25rem; }
 .paper .cal .cell b { display: flex; justify-content: space-between; }
 .paper .cal .cell i, .paper .cal .cell em { font-style: normal; }
 .paper .cal .cell em { display: block; text-align: center; font-weight: 700; color: var(--light-2); }
+.paper .cal .cell.out, .paper .cal .cell.out em { color: var(--muted); }
+.paper .cal .cell.out b, .paper .cal .cell.out em { font-weight: 400; }
 .paper .cal .cell.short { background: none; box-shadow: inset 0 0 0 2.5px var(--ink); }
 .paper .job.done { text-decoration: line-through; }
 .paper .day li.job.done::before { background: var(--ink); }

@@ -368,25 +368,28 @@ function monthGrid(plan, m, paper) {
   const days = calc.toDay(`${nextMonth(m)}-01`) - first;
   const lead = ((first + 4) % 7 + 7) % 7; // blank days before the 1st: day 0 was a Thursday
   const items = new Map(plan.items(m));
-  const cells = Array.from({ length: days }, (_, n) => {
+  // On paper the first and last weeks are filled out with days from the months either side, in gray.
+  const before = paper ? lead : 0;
+  const after = paper ? (14 - (lead + days) % 7) % 7 : 0;
+  const cells = Array.from({ length: before + days + after }, (_, i) => {
+    const n = i - before;
+    const out = n < 0 || n >= days;
     const date = calc.toISO(first + n);
     const jobs = plan.jobs.get(date) || [];
     const short = plan.isShort(first + n);
     const left = jobs.filter((j) => !isDone(j)).length;
-    const cls = `cell${short ? ' short' : ''}${!paper && first + n === today() ? ' now' : ''}`;
-    const style = n ? {} : { gridColumn: String(lead + 1) };
+    const cls = `cell${out ? ' out' : ''}${short && !out ? ' short' : ''}${!paper && first + n === today() ? ' now' : ''}`;
+    const style = n || paper ? {} : { gridColumn: String(lead + 1) };
     if (paper) {
       const lines = Object.entries(COUNTS).map(([k, text]) => [text, jobs.filter((j) => j.kind === k).length]).filter(([, c]) => c);
-      return h('div', { className: cls, style }, h('b', {}, String(n + 1), short ? h('i', {}, '!') : null),
+      return h('div', { className: cls, style }, h('b', {}, !i && out || n === days ? show(first + n) : String(Number(date.slice(8))), short ? h('i', {}, '!') : null),
         ...lines.map(([text, c]) => h('span', {}, `${text} ${c}`)), jobs.length ? h('em', {}, String(jobs.length)) : null);
     }
     if (!jobs.length && !short && !items.has(date)) return h('span', { className: cls, style }, String(n + 1));
     const label = [longDay(date), jobs.length && (left ? `${left} to do` : 'all done'), short && 'short on space'].filter(Boolean).join(', ');
     return h('button', { type: 'button', className: cls, style, 'aria-label': label, onclick: () => jumpTo(date) }, String(n + 1), left ? h('span', { className: 'dot' }) : null);
   });
-  // On paper, blank boxes fill out the first and last weeks so every day has all four lines.
-  const blanks = (n) => (paper ? Array.from({ length: n }, () => h('div', { className: 'cell' })) : []);
-  return h('div', { className: 'cal' }, ...['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => h('span', { className: 'dow', 'aria-hidden': 'true' }, d)), ...blanks(lead), ...cells, ...blanks((14 - (lead + days) % 7) % 7));
+  return h('div', { className: 'cal' }, ...['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => h('span', { className: 'dow', 'aria-hidden': 'true' }, d)), ...cells);
 }
 // To that day in the list, or for a short day with nothing on it, to where the shortage is listed.
 function jumpTo(date) {
