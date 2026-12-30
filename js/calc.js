@@ -171,15 +171,17 @@ export function bulkEdit(p, edits, suggest) {
   return q;
 }
 
-// The year a looked-up "month-day" frost date belongs to: the season being planned.
-export function frostSeason(today, frostAvg, transplants) {
+// The season being planned: the year of the latest transplant still to come, else the next spring.
+export function frostSeason(today, transplants) {
+  const last = transplants.filter((d) => d >= today).sort().at(-1);
   const [year, month] = today.split('-').map(Number);
-  const planned = [frostAvg, ...transplants.slice().sort().reverse()].map((d) => Number((d || '').slice(0, 4)));
-  return planned.find((y) => y >= year) || (month > 6 ? year + 1 : year);
+  return last ? Number(last.slice(0, 4)) : month > 6 ? year + 1 : year;
 }
 // In warm places the last freeze can fall in December, before the season's new year.
 // In cold ones it can be as late as July.
-export const frostDate = (monthDay, season) => `${monthDay >= '10' ? season - 1 : season}-${monthDay}`;
+export const frostDate = (monthDay, season) => `${monthDay >= '10' ? season - 1 : season}-${monthDay === '02-29' ? '02-28' : monthDay}`;
+// A frost date is a month and day that comes round every year, so whatever year was typed is ignored.
+export const frostIn = ({ frostAvg, frostSafe }, season) => ({ frostAvg: frostAvg && frostDate(frostAvg.slice(5), season), frostSafe: frostSafe && frostDate(frostSafe.slice(5), season) });
 
 // Reads one ZIP code from a js/frost file: nearest stations first.
 export function stationsFor(file, zip) {

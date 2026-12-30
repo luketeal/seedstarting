@@ -180,7 +180,7 @@ Trays     1  2          3      4!   2
 - Setup always has at least one garden. With one, it is not named anywhere and there is nothing to choose.
 - With more, each has a name, ZIP lookup and frost dates, and each planting has a Garden. New plantings start with the garden of the last one saved.
 - Suggestions, warnings and frost lines use the planting's own garden. Changing the garden moves no dates.
-- The chart, on screen and printed, is grouped by garden in Setup's order, by start date within each. Each group has its own frost lines.
+- The chart, on screen and printed, is grouped by garden in Setup's order, by start date within each. Each group has its own title, months and frost lines, on one shared time scale so bars line up with the tray counts.
 - To-dos stay in date order and name the garden. Frost dates are listed for gardens that have plantings.
 - Plants and seeds adds up all gardens.
 - Removing a garden that has plantings asks whether to move them to another garden (the default) or delete them.
@@ -471,7 +471,7 @@ ZIP → the three nearest NOAA stations within 50 miles → the user taps one �
 - ZIP locations: Census Bureau 2024 ZCTA gazetteer, 33,791 codes. PO-box-only ZIP codes are not in it.
 - Half of ZIP codes have a station within 8 miles, 99% within 24. 304 have none within 50, mostly in Hawaii, Puerto Rico, the Pacific islands, south Florida and Alaska.
 - Distance and elevation are shown because the nearest station can be thousands of feet higher or lower.
-- The year is the one being planned: from the current frost date, else the latest transplant, else the next spring.
+- Only the month and day of a frost date count, looked up or typed. The year is the one being planned: from the latest transplant still to come, else the next spring.
 - `scripts/frost.py` builds `js/frost/`, one file of about 20 KB or less per first two digits. The app loads only the one it needs, and the full ZIP code never leaves the device. NOAA next updates its normals after 2030.
 
 ## Later
