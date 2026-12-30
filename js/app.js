@@ -240,7 +240,7 @@ function renderSummary(plants, ranges, mats) {
     el.append(h('p', { className: short ? 'over' : '' }, `Heat mats: ${short ? `short by ${trayText(total - state.mats)}` : `up to ${trayText(total)}`}, ${span(from, to)}.`));
   }
   const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', !state.frostAvg && 'your last frost'].filter(Boolean);
-  if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: openSetup }, `Set ${new Intl.ListFormat('en').format(missing)}`));
+  if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: () => go('setup') }, `Set ${new Intl.ListFormat('en').format(missing)}`));
 }
 
 function openRanges(ranges, mats) {
@@ -275,7 +275,6 @@ const seedNote = (plants) => {
 function openSeeds() {
   const plants = inOrder();
   $('seeds-body').replaceChildren(seedTable(plants), h('p', { className: 'hint' }, `${seedNote(plants)} To change it, open a planting.`));
-  $('seeds').showModal();
 }
 const paperSeeds = (plants) => h('section', {}, paperTitle('plants and seeds'),
   h('p', { className: 'facts' }, `${seedNote(plants)} Printed ${show(today())}.`), seedTable(plants));
@@ -364,11 +363,6 @@ function renderPaper() {
   $('print-preview').hidden = $('print-now').disabled;
   fitNumbers();
 }
-function openPrint() {
-  $('print').showModal();
-  renderPaper();
-}
-
 // ---------- Editor ----------
 let editing = null; // the planting being edited, or null when adding
 let on = {}; // optional stages that are switched on
@@ -940,7 +934,6 @@ function openSetup() {
   $('backup-note').textContent = '';
   $('c-error').textContent = '';
   renderContainers();
-  $('setup').showModal();
   lookUpFrost();
 }
 
@@ -1043,10 +1036,37 @@ async function importPlan() {
   state = next;
   save();
   render();
-  openSetupValues();
+  openSetup();
   $('backup-note').textContent = 'Plan loaded.';
 }
-function openSetupValues() { $('setup').close(); openSetup(); }
+
+// ---------- Pages ----------
+// The page is in the address (#/setup), so the phone's back button or swipe returns to the plan.
+const PAGES = { home: render, seeds: openSeeds, print: renderPaper, setup: openSetup };
+let page = 'home';
+let homeScroll = 0;
+history.scrollRestoration = 'manual';
+function go(to) {
+  if (to === page) scrollTo(0, 0);
+  else location.hash = to === 'home' ? '#/' : `#/${to}`;
+}
+function route() {
+  const asked = location.hash.slice(2);
+  let to = Object.hasOwn(PAGES, asked) ? asked : 'home';
+  if (!state.plantings.length && (to === 'seeds' || to === 'print')) to = 'home'; // nothing to list yet
+  const moved = to !== page;
+  if (moved && page === 'home') { homeScroll = scrollY; if (picked) stopPicking(); }
+  page = to;
+  for (const p of Object.keys(PAGES)) {
+    $(p).hidden = p !== to;
+    if (p === to) $(`open-${p}`).setAttribute('aria-current', 'page'); else $(`open-${p}`).removeAttribute('aria-current');
+  }
+  $('bars').hidden = to !== 'home';
+  PAGES[to]();
+  if (!moved) return;
+  scrollTo(0, to === 'home' ? homeScroll : 0);
+  (to === 'home' ? $('open-menu') : $(`${to}-title`)).focus({ preventScroll: true });
+}
 
 // ---------- Wiring ----------
 const { built } = $('version').dataset; // set by scripts/collect.sh
@@ -1055,7 +1075,9 @@ $('crop').append(...Object.entries(CROP_GROUPS).map(([label, list]) => h('optgro
 $('add').onclick = () => openEditor();
 $('open-menu').onclick = () => $('menu').showModal();
 $('menu').onclick = (e) => { if (e.target === $('menu')) $('menu').close(); }; // a tap outside the panel
-for (const [id, open] of [['open-seeds', openSeeds], ['open-print', openPrint], ['open-setup', openSetup]]) $(id).onclick = () => { $('menu').close(); open(); };
+for (const p of Object.keys(PAGES)) $(`open-${p}`).onclick = () => { $('menu').close(); go(p); };
+for (const b of document.querySelectorAll('[data-home]')) b.onclick = () => go('home');
+addEventListener('hashchange', route);
 $('print-chart').onchange = renderPaper;
 $('print-list').onchange = renderPaper;
 $('print-seeds').onchange = renderPaper;
@@ -1105,6 +1127,7 @@ addEventListener('resize', fitNumbers);
 addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); } });
 navigator.storage?.persist?.().catch(() => {});
 render();
+route();
 
 // On claude.ai a new version reloads the page. Bring back a half-finished planting.
 const hot = window.claude?.hot;

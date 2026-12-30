@@ -169,7 +169,7 @@ Trays     1  2          3      4!   2
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
 - List: every action in date order with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Over-capacity ranges and the average last frost are included.
 
-**Menu**: the button at the top left, beside the plan name, opens a side panel with Plants and seeds, Print and Setup. It scrolls away with the page to leave room for the chart. Add planting stays on the bottom bar.
+**Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), Plants and seeds, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
 
 ### 2. Add/edit planting
 
