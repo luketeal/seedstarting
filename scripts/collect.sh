@@ -6,7 +6,7 @@ set -eu
 v=$(printf %.10s "$1")
 rm -rf _site
 mkdir _site
-cp -r index.html styles.css icon.svg js _site/
+cp -r index.html styles.css icon.svg apple-touch-icon.png js _site/
 sed -i -e "s|\"styles.css\"|\"styles.css?v=$v\"|" -e "s|\"js/app.js\"|\"js/app.js?v=$v\"|" \
   -e "s|data-built=\"\"|data-built=\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"|" _site/index.html
 sed -i -E "s|from '(\./[a-z]+\.js)'|from '\1?v=$v'|" _site/js/*.js
