@@ -425,8 +425,9 @@ Transplant is at the top because suggestions count back from it. The form then r
 - A date field shows the date they share. If they differ it is empty and the range is shown. A date entered is given to all of them.
 - A new transplant date leaves the other dates alone unless "Move their other dates with it" is checked.
 - Adding a stage gives each planting its own suggested date. Pot up is only added where the container is smaller than the crop's usual one.
+- Seeds per cell works the same way as dates: the shared number, or empty with the range. The seed total for the ticked plantings shows under it.
 - In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
-- Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, notes), so the order they are entered in doesn't matter.
+- Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, seeds per cell, notes), so the order they are entered in doesn't matter.
 
 ## Plants and seeds
 

@@ -245,6 +245,7 @@ test('shared edits to several plantings', () => {
   assert.equal(edit({ days: 7, add: { outside: true } }).outside, '2027-06-02'); // suggested from the new transplant
   assert.equal(edit({ dates: { harden: '2027-05-20' } }).harden, '2027-05-20');
   assert.equal(edit({ remove: { harden: true } }).harden, null);
+  assert.equal(edit({ seeds: 1 }).seeds, 1);
   assert.deepEqual(edit({ dates: { potUp: '2027-05-02' } }).potUp, { ...full.potUp, date: '2027-05-02' });
   assert.equal(edit({ remove: { potUp: true }, add: { potUp: true }, dates: { potUp: '2027-05-02' } }).potUp, null);
 });
