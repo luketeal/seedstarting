@@ -160,6 +160,7 @@ Trays     1  2          3      4!   2
 ● start   ◆ pot up   ▒ harden off   ░ outside for good   ★ transplant   ! over capacity
 ```
 
+- Two green lines mark spring frost: dashed for the average last frost, solid for the safe one (10% chance of a later frost). Each shows only when it falls within the chart, and is named with its date in the legend. The patterns keep them apart in black and white.
 - The tray row is numbers, not a separate chart.
 - Tap a bar to edit the planting.
 - Tap a tray count to see its exact dates and the plantings using the space.
