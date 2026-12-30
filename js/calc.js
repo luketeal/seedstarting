@@ -115,6 +115,24 @@ export function orderNotes(p) {
   return notes;
 }
 
+// One change made to many plantings. Returns the changed planting, or the same one if it does not apply.
+export const NOTE = '[current note]';
+export function bulkChange(p, { what, date, days, along, text }) {
+  const move = (n) => {
+    const by = (d) => d && addDays(d, n);
+    return { ...p, start: by(p.start), transplant: by(p.transplant), mat: by(p.mat), harden: by(p.harden), outside: by(p.outside), potUp: p.potUp && { ...p.potUp, date: by(p.potUp.date) } };
+  };
+  if (what === 'notes') {
+    const notes = text.split(NOTE).join(p.notes || '').trim();
+    return notes === (p.notes || '') ? p : { ...p, notes };
+  }
+  if (what === 'move') return days ? move(days) : p;
+  if (!date) return p;
+  if (what === 'pot') return p.potUp && p.potUp.date !== date ? { ...p, potUp: { ...p.potUp, date } } : p;
+  if (p[what] === date) return p;
+  return what === 'transplant' && along ? move(toDay(date) - toDay(p.transplant)) : { ...p, [what]: date };
+}
+
 // The year a looked-up "month-day" frost date belongs to: the season being planned.
 export function frostSeason(today, frostAvg, transplants) {
   const [year, month] = today.split('-').map(Number);

@@ -232,3 +232,23 @@ test('every ZIP code file reads correctly', () => {
   assert.ok(zips > 33000);
   assert.equal(c.stationsFor({ stations: [], zips: {} }, '00000'), null);
 });
+
+test('one change to many plantings', () => {
+  const full = { ...peppers, mat: '2027-04-03', potUp: { ...peppers.potUp, date: '2027-05-01' }, harden: '2027-05-22', outside: null, notes: 'Front bed' };
+  const moved = c.bulkChange(full, { what: 'move', days: 7 });
+  assert.deepEqual([moved.start, moved.mat, moved.potUp.date, moved.harden, moved.outside, moved.transplant], ['2027-03-27', '2027-04-10', '2027-05-08', '2027-05-29', null, '2027-06-05']);
+  assert.deepEqual(c.bulkChange(full, { what: 'transplant', date: '2027-06-05', along: true }), moved);
+  assert.deepEqual(c.bulkChange(full, { what: 'transplant', date: '2027-06-05' }), { ...full, transplant: '2027-06-05' });
+  assert.equal(c.bulkChange(full, { what: 'outside', date: '2027-05-26' }).outside, '2027-05-26');
+  assert.equal(c.bulkChange({ ...full, potUp: null }, { what: 'pot', date: '2027-05-02' }).potUp, null);
+  for (const same of [{ what: 'move', days: 0 }, { what: 'start', date: '' }, { what: 'start', date: full.start }, { what: 'notes', text: c.NOTE }]) assert.equal(c.bulkChange(full, same), full);
+});
+
+test('bulk notes can keep each current note', () => {
+  const note = (notes, text) => c.bulkChange({ notes }, { what: 'notes', text }).notes;
+  assert.equal(note('Front bed', `2027: ${c.NOTE}, water daily`), '2027: Front bed, water daily');
+  assert.equal(note('Costs $& more', `${c.NOTE}\nNew`), 'Costs $& more\nNew');
+  assert.equal(note(undefined, `${c.NOTE}\nNew`), 'New');
+  assert.equal(note('Front bed', 'New'), 'New');
+  assert.equal(note('Front bed', ''), '');
+});

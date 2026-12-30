@@ -411,6 +411,20 @@ Every crop shows its own guides from the table, plus these general guides:
 | Tomatoes | Pot up at the first true leaf. Starting too early gives leggy, root-bound plants. Bring in below 60°F while hardening off (UNH). | [UNH](https://extension.unh.edu/resource/growing-vegetables-tomatoes-fact-sheet-1), [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/tomatoes/tomatoes-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/tomatoes) |
 | Watermelon | Start no more than a month ahead. Do not disturb the roots. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/watermelons/watermelons-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/watermelons) |
 
+## Editor order
+
+Transplant comes first because suggestions count back from it. Below it the form follows the timeline: start seeds, heat mat, pot up, harden off, outside for good, then a line marking the transplant date. A stage not added yet is a line at its place, showing the date it would add. Tapping the transplant line goes back up to the date.
+
+## Edit several
+
+Opens from under the plan's legend when there are two or more plantings. One change at a time: transplant, start, move all dates by a number of days, heat mat, pot up, harden off, outside for good, or notes.
+
+- Each selected planting shows its result before anything is applied. Date-order problems and tray shortages show too, but never block.
+- Setting one date leaves the others alone. For transplant, a checkbox moves the rest by the same number of days.
+- Pot up only changes plantings that have it, since adding one needs a container. The other stages are added where missing.
+- In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
+- The last change can be undone until another change is set up or the sheet is closed.
+
 ## Frost lookup
 
 ZIP → the three nearest NOAA stations within 50 miles → the user taps one → both frost dates are filled in. Nothing changes until then.

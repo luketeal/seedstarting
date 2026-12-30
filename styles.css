@@ -170,7 +170,23 @@ details[open] summary::before { content: "−"; }
 .step .btn:last-child { border-radius: 0 .5rem .5rem 0; border-left: 0; }
 .total { font-size: .9375rem; font-weight: 600; }
 .total:empty { display: none; }
-.adders { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+/* A stage not added yet: a line across the form at the point where it would happen */
+.slot { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; margin-block: -.5rem; padding: 0; font: inherit; font-size: .9375rem; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+.slot::before, .slot::after { content: ""; flex: 1; min-width: .75rem; border-top: 1px solid var(--line); }
+.slot span::before { content: "+"; margin-right: .375rem; }
+.slot.goal { color: var(--ink); }
+.slot.goal span::before { content: ""; display: inline-block; width: .25rem; height: 1rem; vertical-align: -.125rem; background: var(--ink); }
+label.check { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; font-weight: 400; font-size: 1rem; }
+label.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--accent); }
+#bulk-list label.check { border-bottom: 1px solid var(--line); padding: .5rem 0; }
+#bulk-list span { display: block; overflow-wrap: anywhere; }
+#bulk-list .was { color: var(--muted); font-size: .875rem; }
+#bulk-list .now { font-size: .875rem; font-weight: 600; white-space: pre-line; }
+#bulk-list .bad { color: var(--over); font-size: .875rem; }
+#bulk-note { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .9375rem; }
+#bulk-note:empty { display: none; }
+#bulk-note .over { color: var(--over); font-weight: 600; }
+#edit-several { margin-top: 1rem; width: 100%; }
 #custom-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #container-form { display: grid; gap: .75rem; }
 .range { padding: .75rem 0; border-bottom: 1px solid var(--line); }
