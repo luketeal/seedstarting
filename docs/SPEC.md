@@ -183,7 +183,7 @@ Trays     1  2          3      4!   2
 - The chart, on screen and printed, is grouped by place in Setup's order, by start date within each. Each group has its own frost lines.
 - To-dos stay in date order and name the place. Frost dates are listed for places that have plantings.
 - Plants and seeds adds up both places.
-- Removing a place moves its plantings to another one, which is asked for if there is a choice.
+- Removing a place that has plantings asks whether to move them to another place (the default) or delete them.
 
 **Print**: opens a preview with a checkbox each for the Gantt chart, the to-do calendar, plants and seeds, and notes. Any mix can be printed, each starting on its own page except notes, which follow the last one. Notes are on by default, can print alone, and the checkbox shows only when a planting has notes.
 

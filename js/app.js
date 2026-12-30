@@ -1183,13 +1183,16 @@ async function removePlace(place) {
   const others = state.places.filter((x) => x !== place);
   const n = state.plantings.filter((p) => placeOf(p) === place).length;
   const what = `${n} ${n === 1 ? 'planting' : 'plantings'}`;
-  const to = h('select', { id: 'move-to' }, ...others.map((x) => h('option', { value: x.id }, placeName(x))));
-  const pick = n && others.length > 1;
-  const text = !n ? `Remove ${placeName(place)} and its frost dates?`
-    : pick ? `Remove ${placeName(place)}? Its ${what} will move to another garden, with the same dates.`
-      : `Remove ${placeName(place)}? Its ${what} will move to ${placeName(others[0])}, with the same dates.`;
-  if (!await ask(text, 'Remove', 'Keep it', pick ? h('label', {}, 'Move them to', to) : '')) return;
-  state.plantings = state.plantings.map((p) => (placeOf(p) === place ? { ...p, place: to.value } : p));
+  let to = others[0].id; // null deletes them
+  const option = (value, text) => h('label', { className: 'check' }, h('input', { type: 'radio', name: 'move-to', checked: value === to, onchange: () => {
+    to = value;
+    $('ask-yes').textContent = to ? 'Remove' : 'Delete';
+    note.textContent = to ? 'Their dates stay the same.' : `This deletes ${placeName(place)} and its ${what}. It can’t be undone.`;
+  } }), text);
+  const note = h('p', { className: 'hint' }, 'Their dates stay the same.');
+  const choices = n ? h('div', { role: 'radiogroup', 'aria-labelledby': 'ask-text' }, ...others.map((x) => option(x.id, `Move to ${placeName(x)}`)), option(null, `Delete ${n === 1 ? 'it' : 'them'}`), note) : '';
+  if (!await ask(n ? `Remove ${placeName(place)}? Choose what to do with its ${what}.` : `Remove ${placeName(place)} and its frost dates?`, 'Remove', 'Keep it', choices)) return;
+  state.plantings = state.plantings.flatMap((p) => (placeOf(p) !== place ? [p] : to ? [{ ...p, place: to }] : []));
   state.places = others;
   save();
   render();
