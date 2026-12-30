@@ -4,6 +4,7 @@
 // sprout: days to germinate, and who says so. cool: germinates best below heat mat temperatures.
 // Any of these is null where the source gives nothing. outNote then says what it does say.
 // A name's part in brackets is only shown in the menu.
+// startNote and matNote: shown with the start and heat mat suggestions, for types that differ.
 // byGuide: dates are from Johnny's crop guide, because its calculator does not list the crop.
 // See docs/SPEC.md for sources.
 const crop = (id, name, weeks, setOut, typical, sprout, sproutFrom, more = {}) => ({ id, name, weeks, setOut, typical, sprout, sproutFrom, ...more });
@@ -26,7 +27,10 @@ const VEGETABLES = [
   crop('melons', 'Melons', [3, 4], [2, 2], 50, [6, 8], 'UMaine'),
   crop('okra', 'Okra', [4, 6], [2, 4], 50, [13, 17], 'Delaware'),
   crop('onions', 'Onions', [8, 10], [-4, -4], 128, [7, 10], 'UMaine'),
-  crop('hot-peppers', 'Peppers: Hot', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
+  crop('hot-peppers', 'Peppers: Hot', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine', {
+    startNote: 'Habaneros and superhots may need up to 12 weeks.',
+    matNote: 'Habaneros can take up to 5 weeks, and ghost peppers sometimes longer.',
+  }),
   crop('peppers', 'Peppers: Sweet', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
   crop('pumpkins', 'Pumpkins', [3, 4], [2, 2], 50, [5, 10], 'Iowa State'),
   crop('spinach', 'Spinach', [4, 6], [-6, -3], 128, [6, 14], 'Colorado State', { cool: true }),
@@ -160,7 +164,7 @@ export const WIDER = {
   eggplant: { weeks: [6, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' },
   leeks: { earliest: -4, earliestBy: 'unhWhen' },
   melons: { earliest: 1, earliestBy: 'uvmPlanting' },
-  'hot-peppers': PEPPERS,
+  'hot-peppers': { ...PEPPERS, weeks: [8, 12], weeksBy: 'umdPeppers' },
   peppers: PEPPERS,
   pumpkins: { earliest: 1, earliestBy: 'uvmPlanting' },
   'swiss-chard': { weeks: [4, 6], weeksBy: 'unhWhen' },

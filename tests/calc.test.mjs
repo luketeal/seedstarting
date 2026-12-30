@@ -181,12 +181,15 @@ test('no hardening off is a quiet note, and unknown crops give nothing', () => {
   assert.deepEqual(c.warnings(null, { transplant: '2027-05-22' }, {}), []);
 });
 
-test('hot and sweet peppers differ only in name and guides', () => {
+test('hot and sweet peppers suggest the same dates, but hot ones may start earlier', () => {
   const { id, name, ...sweet } = crop('peppers');
-  const { id: hotId, name: hotName, ...hot } = crop('hot-peppers');
+  const { id: hotId, name: hotName, startNote, matNote, ...hot } = crop('hot-peppers');
   assert.deepEqual([name, hotName], ['Peppers: Sweet', 'Peppers: Hot']);
   assert.deepEqual(hot, sweet);
-  assert.deepEqual(WIDER['hot-peppers'], WIDER.peppers);
+  assert.ok(startNote && matNote);
+  const weeks = (id, n) => kinds(id, { start: c.addDays('2027-05-22', -7 * n), transplant: '2027-05-22' });
+  assert.deepEqual([weeks('hot-peppers', 12), weeks('hot-peppers', 13)], [[], ['start old']]);
+  assert.deepEqual([weeks('peppers', 10), weeks('peppers', 12)], [[], ['start old']]);
 });
 
 test('every crop has guides, and every named source exists', () => {
