@@ -115,22 +115,27 @@ export function orderNotes(p) {
   return notes;
 }
 
-// One change made to many plantings. Returns the changed planting, or the same one if it does not apply.
+// Changes shared by several plantings, applied to one of them. Always worked out from the original in
+// this order, so it doesn't matter which was entered first.
+// edits: { days, along, dates: {}, add: {}, remove: {}, notes }. suggest(stage, planting) fills in added stages.
 export const NOTE = '[current note]';
-export function bulkChange(p, { what, date, days, along, text }) {
-  const move = (n) => {
+export function bulkEdit(p, edits, suggest) {
+  const { days = 0, along, dates = {}, add = {}, remove = {}, notes } = edits;
+  const move = (x, n) => {
     const by = (d) => d && addDays(d, n);
-    return { ...p, start: by(p.start), transplant: by(p.transplant), mat: by(p.mat), harden: by(p.harden), outside: by(p.outside), potUp: p.potUp && { ...p.potUp, date: by(p.potUp.date) } };
+    return { ...x, start: by(x.start), transplant: by(x.transplant), mat: by(x.mat), harden: by(x.harden), outside: by(x.outside), potUp: x.potUp && { ...x.potUp, date: by(x.potUp.date) } };
   };
-  if (what === 'notes') {
-    const notes = text.split(NOTE).join(p.notes || '').trim();
-    return notes === (p.notes || '') ? p : { ...p, notes };
+  let q = move(p, days);
+  if (dates.transplant) q = along ? move(q, toDay(dates.transplant) - toDay(q.transplant)) : { ...q, transplant: dates.transplant };
+  if (dates.start) q.start = dates.start;
+  for (const k of ['mat', 'potUp', 'harden', 'outside']) {
+    if (remove[k]) q[k] = null;
+    if (add[k] && !q[k]) q[k] = suggest(k, q);
+    // Potting up needs a container, so a date alone can't add it.
+    if (dates[k]) q[k] = k === 'potUp' ? q.potUp && { ...q.potUp, date: dates[k] } : dates[k];
   }
-  if (what === 'move') return days ? move(days) : p;
-  if (!date) return p;
-  if (what === 'pot') return p.potUp && p.potUp.date !== date ? { ...p, potUp: { ...p.potUp, date } } : p;
-  if (p[what] === date) return p;
-  return what === 'transplant' && along ? move(toDay(date) - toDay(p.transplant)) : { ...p, [what]: date };
+  if (notes != null) q.notes = notes.split(NOTE).join(p.notes || '').trim();
+  return q;
 }
 
 // The year a looked-up "month-day" frost date belongs to: the season being planned.

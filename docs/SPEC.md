@@ -413,17 +413,18 @@ Every crop shows its own guides from the table, plus these general guides:
 
 ## Editor order
 
-Transplant comes first because suggestions count back from it. Below it the form follows the timeline: start seeds, heat mat, pot up, harden off, outside for good, then a line marking the transplant date. A stage not added yet is a line at its place, showing the date it would add. Tapping the transplant line goes back up to the date.
+Transplant is at the top because suggestions count back from it. The form then runs backward in time: outside for good, harden off, pot up, heat mat, start seeds. A stage not added yet is a line at its place, showing the date it would add.
 
 ## Edit several
 
-Opens from under the plan's legend when there are two or more plantings. One change at a time: transplant, start, move all dates by a number of days, heat mat, pot up, harden off, outside for good, or notes.
+"Edit several", under the plan's legend, puts a checkbox beside each planting. "Edit" then opens all the ticked ones together: their timelines and the tray counts on top, updating with every change, and one list of edits below. Nothing is saved until Save. Undo is offered right after saving.
 
-- Each selected planting shows its result before anything is applied. Date-order problems and tray shortages show too, but never block.
-- Setting one date leaves the others alone. For transplant, a checkbox moves the rest by the same number of days.
-- Pot up only changes plantings that have it, since adding one needs a container. The other stages are added where missing.
+- Move every date: a day or a week at a time, either way.
+- A date field shows the date they share. If they differ it is empty and the range is shown. A date entered is given to all of them.
+- A new transplant date leaves the other dates alone unless "Move their other dates with it" is checked.
+- Adding a stage gives each planting its own suggested date. Pot up is only added where the container is smaller than the crop's usual one.
 - In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
-- The last change can be undone until another change is set up or the sheet is closed.
+- Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, notes), so the order they are entered in doesn't matter.
 
 ## Frost lookup
 

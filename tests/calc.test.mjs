@@ -233,19 +233,24 @@ test('every ZIP code file reads correctly', () => {
   assert.equal(c.stationsFor({ stations: [], zips: {} }, '00000'), null);
 });
 
-test('one change to many plantings', () => {
+test('shared edits to several plantings', () => {
   const full = { ...peppers, mat: '2027-04-03', potUp: { ...peppers.potUp, date: '2027-05-01' }, harden: '2027-05-22', outside: null, notes: 'Front bed' };
-  const moved = c.bulkChange(full, { what: 'move', days: 7 });
-  assert.deepEqual([moved.start, moved.mat, moved.potUp.date, moved.harden, moved.outside, moved.transplant], ['2027-03-27', '2027-04-10', '2027-05-08', '2027-05-29', null, '2027-06-05']);
-  assert.deepEqual(c.bulkChange(full, { what: 'transplant', date: '2027-06-05', along: true }), moved);
-  assert.deepEqual(c.bulkChange(full, { what: 'transplant', date: '2027-06-05' }), { ...full, transplant: '2027-06-05' });
-  assert.equal(c.bulkChange(full, { what: 'outside', date: '2027-05-26' }).outside, '2027-05-26');
-  assert.equal(c.bulkChange({ ...full, potUp: null }, { what: 'pot', date: '2027-05-02' }).potUp, null);
-  for (const same of [{ what: 'move', days: 0 }, { what: 'start', date: '' }, { what: 'start', date: full.start }, { what: 'notes', text: c.NOTE }]) assert.equal(c.bulkChange(full, same), full);
+  const suggest = (k, p) => (k === 'outside' ? c.outsideSuggestion(p.transplant) : null);
+  const edit = (e) => c.bulkEdit(full, e, suggest);
+  const dates = (p) => [p.start, p.mat, p.potUp?.date, p.harden, p.outside, p.transplant];
+  assert.deepEqual(edit({}), full);
+  assert.deepEqual(dates(edit({ days: 7 })), ['2027-03-27', '2027-04-10', '2027-05-08', '2027-05-29', null, '2027-06-05']);
+  assert.deepEqual(edit({ dates: { transplant: '2027-06-05' }, along: true }), edit({ days: 7 }));
+  assert.deepEqual(edit({ dates: { transplant: '2027-06-05' } }), { ...full, transplant: '2027-06-05' });
+  assert.equal(edit({ days: 7, add: { outside: true } }).outside, '2027-06-02'); // suggested from the new transplant
+  assert.equal(edit({ dates: { harden: '2027-05-20' } }).harden, '2027-05-20');
+  assert.equal(edit({ remove: { harden: true } }).harden, null);
+  assert.deepEqual(edit({ dates: { potUp: '2027-05-02' } }).potUp, { ...full.potUp, date: '2027-05-02' });
+  assert.equal(edit({ remove: { potUp: true }, add: { potUp: true }, dates: { potUp: '2027-05-02' } }).potUp, null);
 });
 
-test('bulk notes can keep each current note', () => {
-  const note = (notes, text) => c.bulkChange({ notes }, { what: 'notes', text }).notes;
+test('shared notes can keep each current note', () => {
+  const note = (notes, text) => c.bulkEdit({ ...peppers, notes }, { notes: text }).notes;
   assert.equal(note('Front bed', `2027: ${c.NOTE}, water daily`), '2027: Front bed, water daily');
   assert.equal(note('Costs $& more', `${c.NOTE}\nNew`), 'Costs $& more\nNew');
   assert.equal(note(undefined, `${c.NOTE}\nNew`), 'New');

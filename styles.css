@@ -174,18 +174,22 @@ details[open] summary::before { content: "−"; }
 .slot { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; margin-block: -.5rem; padding: 0; font: inherit; font-size: .9375rem; font-weight: 600; color: var(--accent); background: none; border: 0; cursor: pointer; touch-action: manipulation; }
 .slot::before, .slot::after { content: ""; flex: 1; min-width: .75rem; border-top: 1px solid var(--line); }
 .slot span::before { content: "+"; margin-right: .375rem; }
-.slot.goal { color: var(--ink); }
-.slot.goal span::before { content: ""; display: inline-block; width: .25rem; height: 1rem; vertical-align: -.125rem; background: var(--ink); }
 label.check { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; font-weight: 400; font-size: 1rem; }
 label.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--accent); }
-#bulk-list label.check { border-bottom: 1px solid var(--line); padding: .5rem 0; }
-#bulk-list span { display: block; overflow-wrap: anywhere; }
-#bulk-list .was { color: var(--muted); font-size: .875rem; }
-#bulk-list .now { font-size: .875rem; font-weight: 600; white-space: pre-line; }
-#bulk-list .bad { color: var(--over); font-size: .875rem; }
-#bulk-note { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .9375rem; }
-#bulk-note:empty { display: none; }
-#bulk-note .over { color: var(--over); font-weight: 600; }
+/* Editing several: all their timelines on top, scrolling on their own if there are many */
+#bulk-gantt { max-height: 32dvh; overflow-y: auto; overscroll-behavior: contain; }
+#bulk-gantt .months { position: sticky; }
+#bulk-gantt .draft { position: relative; padding: .25rem 0 .375rem; }
+#bulk-gantt .draft b, #bulk-gantt .draft small { position: relative; z-index: 2; display: block; width: fit-content; max-width: 100%; background: var(--ground); overflow-wrap: anywhere; }
+#bulk-gantt .draft b { color: var(--ink); font-weight: 600; }
+#bulk-gantt .draft small { font-size: .8125rem; color: var(--over); }
+#b-move { border-top: 0; padding-top: 0; }
+.moves { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.moves .btn { padding-inline: .25rem; }
+.bar.undo { grid-template-columns: 1fr auto auto; align-items: center; }
+.tick { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: -.25rem; border: 1px solid var(--muted); border-radius: .25rem; background: var(--surface); color: var(--on-accent); line-height: 1; }
+[aria-checked=true] .tick { background: var(--accent); border-color: var(--accent); }
+[aria-checked=true] .tick::before { content: "✓"; }
 #edit-several { margin-top: 1rem; width: 100%; }
 #custom-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #container-form { display: grid; gap: .75rem; }

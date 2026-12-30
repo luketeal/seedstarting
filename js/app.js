@@ -173,9 +173,10 @@ function render() {
     const notes = calc.orderNotes(p);
     // With dates out of order, timing advice would only confuse.
     const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, state).filter((w) => !w.quiet);
-    return h('button', { type: 'button', className: 'row', onclick: () => openEditor(p) },
+    const pick = picked ? { role: 'checkbox', 'aria-checked': String(picked.has(p.id)), 'data-id': p.id } : {};
+    return h('button', { type: 'button', className: 'row', ...pick, onclick: () => (picked ? togglePick(p.id) : openEditor(p)) },
       h('span', { className: 'top' },
-        h('span', { className: 'name' }, `${fullName(p)} (${calc.totalPlants(p.sizes)})`),
+        h('span', { className: 'name' }, picked ? h('span', { className: 'tick' }) : null, `${fullName(p)} (${calc.totalPlants(p.sizes)})`),
         h('span', { className: 'when' }, `${show(p.start)} to ${show(p.transplant)}`)),
       stages.length ? h('span', { className: 'sr' }, stages.join(', ')) : null,
       bar(p, scale),
@@ -190,7 +191,8 @@ function render() {
       ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), stripTrack(mats, scale, state.mats)] : []),
       h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
     legend(plants, frost, now),
-    ...(plants.length > 1 ? [h('button', { type: 'button', className: 'btn', id: 'edit-several', onclick: openBulk }, 'Edit several')] : []));
+    ...(plants.length > 1 && !picked ? [h('button', { type: 'button', className: 'btn', id: 'edit-several', onclick: startPicking }, 'Edit several')] : []));
+  if (picked) renderPicks();
   fitNumbers();
 }
 
@@ -562,7 +564,6 @@ function refresh() {
     $(id).hidden = !on[k];
     document.querySelector(`[data-add="${k}"]`).hidden = !!on[k];
   }
-  $('goal').firstChild.textContent = v.transplant ? `Transplant ${show(v.transplant)}` : 'Transplant date not set';
 
   const set = calc.setOutRange(crop, state.frostAvg);
   if (!crop?.setOut) hint('hint-transplant', crop?.outNote || '', 'transplant');
@@ -604,6 +605,12 @@ function refresh() {
   renderPreview(v, range);
 }
 
+// The worst shortage on dates the plantings being edited are part of.
+function shortfall(name, all, own, room) {
+  const r = own.length && worstOf(all.filter((x) => over(x.total, room) && x.to >= own[0].from && x.from <= own.at(-1).to));
+  return r ? `${name}: ${num(r.total - room)} over your ${trayText(room)}, ${span(r.from, r.to)}` : null;
+}
+
 // The planting being edited, drawn against the rest of the plan as dates are filled in.
 function renderPreview(v, range) {
   const el = $('preview');
@@ -622,12 +629,7 @@ function renderPreview(v, range) {
   const mine = counted ? calc.trayRanges([draft]) : [];
   const mats = calc.trayRanges(counted ? [...others, draft] : others, calc.matSpans);
   const myMats = counted ? calc.trayRanges([draft], calc.matSpans) : [];
-  // Only dates this planting is part of.
-  const short = (name, all, own, room) => {
-    const r = own.length && worstOf(all.filter((x) => over(x.total, room) && x.to >= own[0].from && x.from <= own.at(-1).to));
-    return r ? `${name}: ${num(r.total - room)} over your ${trayText(room)}, ${span(r.from, r.to)}` : null;
-  };
-  const problems = [short('Heat mats', mats, myMats, state.mats), short('Lights', ranges, mine, state.capacity)].filter(Boolean);
+  const problems = [shortfall('Heat mats', mats, myMats, state.mats), shortfall('Lights', ranges, mine, state.capacity)].filter(Boolean);
   let text = 'Trays under lights for your whole plan';
   if (notes.length) text = notes[0];
   else if (!v.start) text = guess ? 'Dashed: the suggested start. Set a start date.' : 'Set a start date.';
@@ -643,20 +645,25 @@ function renderPreview(v, range) {
   fitNumbers();
 }
 
+// Cells that are already big enough stay as they are. The rest move up to the crop's usual size if
+// that is a real step up, otherwise to pots.
+function potFor(v) {
+  const crop = cropOf(v.crop);
+  const small = v.sizes.filter((x) => calc.needsPotUp(crop, x.container));
+  const keep = small.length ? v.sizes.filter((x) => x.container && !small.includes(x)) : [];
+  const to = (small.length && CONTAINERS.find((c) => c.per === crop.typical)) || box('p350');
+  const plants = calc.totalPlants(small.length ? small : v.sizes);
+  return { date: calc.potUpSuggestion(crop, v.sizes, v.start, v.transplant), sizes: [{ container: to, plants, trays: calc.traysFor(plants, to.per) }, ...keep], keep };
+}
+
 function addStage(k) {
   const v = read();
   const crop = cropOf(v.crop);
   on[k] = true;
   if (k === 'pot') {
-    const s = calc.potUpSuggestion(crop, v.sizes, v.start, v.transplant);
-    $('pot-date').value = s || '';
-    // Cells that are already big enough stay as they are. The rest move up to the crop's usual
-    // size if that is a real step up, otherwise to pots.
-    const small = v.sizes.filter((x) => calc.needsPotUp(crop, x.container));
-    const keep = small.length ? v.sizes.filter((x) => x.container && !small.includes(x)) : [];
-    const to = (small.length && CONTAINERS.find((c) => c.per === crop.typical)) || box('p350');
-    const plants = calc.totalPlants(small.length ? small : v.sizes);
-    setRows('pot', [{ container: to, plants, trays: calc.traysFor(plants, to.per) }, ...keep]);
+    const { date, sizes, keep } = potFor(v);
+    $('pot-date').value = date || '';
+    setRows('pot', sizes);
     potFollows = !keep.length;
   }
   if (k === 'mat') $('mat').value = calc.matRange(crop, v.start)?.[1] || '';
@@ -734,96 +741,145 @@ async function closeEditor() {
 }
 
 // ---------- Edit several ----------
-let picked = new Set();
-let undo = null; // the plantings as they were before the last change
-const BULK_HINTS = {
-  transplant: 'Other dates stay where they are unless you check the box.',
-  start: 'Other dates stay where they are.',
-  move: 'Moves every date in each planting, including transplant.',
-  mat: 'Adds a heat mat to plantings that don’t have one.',
-  pot: 'Only changes plantings that already have a pot up.',
-  harden: 'Adds hardening off to plantings that don’t have it.',
-  outside: 'Adds outside for good to plantings that don’t have it.',
+let picked = null; // ids ticked on the plan, or null when not choosing
+let edits = {};
+let undo = null;
+const noEdits = () => ({ days: 0, along: false, dates: {}, add: {}, remove: {}, notes: null });
+const BULK = {
+  outside: ['Outside for good', 'From'],
+  harden: ['Harden off', 'Begins'],
+  potUp: ['Pot up', 'Date'],
+  mat: ['Heat mat', 'Off the mat'],
 };
+const chosen = () => inOrder().filter((p) => picked?.has(p.id));
+function suggestStage(k, p) {
+  if (k === 'potUp') { const pot = potFor(p); return pot.date ? { date: pot.date, sizes: pot.sizes } : null; }
+  if (k === 'mat') return calc.matRange(cropOf(p.crop), p.start)?.[1] || null;
+  return (k === 'harden' ? calc.hardenSuggestion : calc.outsideSuggestion)(p.transplant);
+}
+function showBar(id) { for (const x of ['bar', 'pick-bar', 'undo-bar']) $(x).hidden = x !== id; }
+function startPicking() { picked = new Set(); showBar('pick-bar'); render(); }
+function stopPicking() { picked = null; showBar('bar'); render(); }
+function togglePick(id) { if (!picked.delete(id)) picked.add(id); render(); $('plan').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
+function renderPicks() {
+  const n = chosen().length;
+  $('pick-all').textContent = n === state.plantings.length ? 'None' : 'All';
+  $('pick-edit').disabled = !n;
+  $('pick-edit').textContent = n ? `Edit ${n}` : 'Tick plantings';
+}
+
 function openBulk() {
-  picked = new Set();
-  undo = null;
-  $('bulk-what').value = 'transplant';
-  $('bulk-date').value = '';
-  $('bulk-along').checked = false;
-  $('bulk-days').value = 7;
-  $('bulk-way').value = '1';
-  $('bulk-notes').value = calc.NOTE;
+  edits = noEdits();
+  const n = chosen().length;
+  $('bulk-title').textContent = `Edit ${n} ${n === 1 ? 'planting' : 'plantings'}`;
+  const set = (id, title, ...kids) => h('fieldset', { id }, h('legend', {}, title), ...kids);
+  const date = (k, label) => h('label', {}, label, h('input', { id: `b-${k}`, type: 'date', oninput: (e) => { edits.dates[k] = e.target.value; renderBulk(); } }));
+  const hintFor = (k) => h('div', { className: 'hint', id: `b-${k}-hint` });
+  const moves = [[-7, '−1 week'], [-1, '−1 day'], [1, '+1 day'], [7, '+1 week']];
+  $('bulk-body').replaceChildren(
+    set('b-move', 'Move every date',
+      h('div', { className: 'moves' }, ...moves.map(([d, text]) => h('button', { type: 'button', className: 'btn', onclick: () => { edits.days += d; renderBulk(); } }, text))),
+      hintFor('days')),
+    set('b-transplant-set', 'Transplant', date('transplant', 'Date'), hintFor('transplant'),
+      h('label', { className: 'check' }, h('input', { id: 'b-along', type: 'checkbox', onchange: (e) => { edits.along = e.target.checked; renderBulk(); } }), 'Move their other dates with it')),
+    ...Object.entries(BULK).flatMap(([k, [title, label]]) => {
+      const add = () => { edits.add[k] = true; renderBulk(); };
+      return [
+        h('button', { type: 'button', className: 'slot', id: `b-${k}-slot`, onclick: add }, h('span', {}, title)),
+        set(`b-${k}-set`, title,
+          h('button', { type: 'button', className: 'btn quiet remove', onclick: () => { edits.remove[k] = true; edits.add[k] = false; delete edits.dates[k]; renderBulk(); } }, 'Remove', h('span', { className: 'sr' }, ` ${title}`)),
+          date(k, label), hintFor(k), h('button', { type: 'button', className: 'btn', id: `b-${k}-more`, onclick: add })),
+      ];
+    }),
+    set('b-start-set', 'Start seeds', date('start', 'Date'), hintFor('start')),
+    set('b-notes-set', 'Notes',
+      h('label', {}, 'New note', h('textarea', { id: 'b-notes', rows: 3, value: calc.NOTE, oninput: readNotes })),
+      h('div', { className: 'chips' }, h('button', { type: 'button', className: 'chip', onclick: () => { const el = $('b-notes'); el.setRangeText(calc.NOTE, el.selectionStart, el.selectionEnd, 'end'); readNotes(); } }, 'Insert current note')),
+      hintFor('notes')));
   $('bulk').showModal();
   renderBulk();
-  $('bulk').querySelector('.sheet-body').scrollTop = 0;
+  $('bulk-body').scrollTop = 0;
+  $('bulk-gantt').scrollTop = 0;
 }
-const bulkSettings = () => ({ what: $('bulk-what').value, date: $('bulk-date').value, along: $('bulk-along').checked, days: (whole($('bulk-days')) || 0) * Number($('bulk-way').value), text: $('bulk-notes').value });
-const bulkResult = (p, settings) => (picked.has(p.id) ? calc.bulkChange(p, settings) : p);
-function describeChange(p, q, what) {
-  if (what === 'notes') return q.notes || 'No note';
-  const all = (x) => [['Start', x.start], ['Off mat', x.mat], ['Pot up', x.potUp?.date], ['Harden off', x.harden], ['Outside', x.outside], ['Transplant', x.transplant]];
-  const old = all(p);
-  return all(q).filter(([, d], i) => d !== old[i][1]).map(([name, d]) => `${name} ${show(d)}`).join(', ');
-}
-function renderBulk() {
-  const settings = bulkSettings();
-  const { what, text } = settings;
-  const list = inOrder();
-  $('bulk-date-row').hidden = what === 'move' || what === 'notes';
-  $('bulk-along-row').hidden = what !== 'transplant';
-  $('bulk-move-row').hidden = what !== 'move';
-  $('bulk-notes-row').hidden = what !== 'notes';
-  $('bulk-hint').textContent = what !== 'notes' ? BULK_HINTS[what]
-    : text.includes(calc.NOTE) ? `${calc.NOTE} is replaced by each planting’s own note. Type before or after it.`
-      : text.trim() ? 'Replaces each planting’s current note.' : 'Removes each planting’s current note.';
-  const results = new Map(list.map((p) => [p.id, bulkResult(p, settings)]));
-  const count = list.filter((p) => results.get(p.id) !== p).length;
-  // Keep the checkboxes in place so the list doesn't jump or lose focus.
-  const box = $('bulk-list');
-  if (box.dataset.ids !== list.map((p) => p.id).join()) {
-    box.dataset.ids = list.map((p) => p.id).join();
-    box.replaceChildren(...list.map((p) => h('label', { className: 'check' },
-      h('input', { type: 'checkbox', value: p.id, onchange: (e) => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); renderBulk(); } }), h('div', {}))));
-  }
-  list.forEach((p, i) => {
-    const row = box.children[i];
-    const q = results.get(p.id);
-    row.firstChild.checked = picked.has(p.id);
-    const bad = q !== p && calc.orderNotes(q)[0];
-    row.lastChild.replaceChildren(...[
-      h('span', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`),
-      h('span', { className: 'was' }, what === 'notes' ? p.notes || 'No note' : `${show(p.start)} to ${show(p.transplant)}`),
-      q !== p && h('span', { className: 'now' }, `→ ${describeChange(p, q, what)}`),
-      bad && h('span', { className: 'bad' }, bad),
-    ].filter(Boolean));
-  });
-  $('bulk-all').textContent = picked.size === list.length ? 'Select none' : 'Select all';
-  $('bulk-apply').disabled = !count;
-  $('bulk-apply').textContent = count ? `Change ${count} ${count === 1 ? 'planting' : 'plantings'}` : picked.size ? 'Nothing to change yet' : 'Select plantings to change';
-  if (count) {
-    undo = null;
-    const after = [...results.values()];
-    const worst = (spans, room, name) => {
-      const r = worstOf(calc.trayRanges(after, spans));
-      return r && over(r.total, room) ? h('span', { className: 'over' }, `${name}: short by ${trayText(r.total - room)}, ${span(r.from, r.to)}`) : null;
-    };
-    $('bulk-note').replaceChildren(...[what !== 'notes' && (worst(calc.lightSpans, state.capacity, 'Lights') || worst(calc.matSpans, state.mats, 'Heat mats'))].filter(Boolean));
-  } else if (!undo) $('bulk-note').replaceChildren();
-}
-function applyBulk() {
-  const settings = bulkSettings();
-  const was = state.plantings;
-  state.plantings = was.map((p) => bulkResult(p, settings));
-  const n = state.plantings.filter((p, i) => p !== was[i]).length;
-  save();
-  render();
-  // Start fresh, so tapping again can't repeat a move by accident.
-  picked = new Set();
-  undo = was;
+function readNotes() {
+  const text = $('b-notes').value;
+  edits.notes = text === calc.NOTE ? null : text;
   renderBulk();
-  $('bulk-note').replaceChildren(h('span', {}, `Changed ${n} ${n === 1 ? 'planting' : 'plantings'}.`),
-    h('button', { type: 'button', className: 'btn quiet', onclick: () => { state.plantings = undo; undo = null; save(); render(); renderBulk(); $('bulk-note').replaceChildren(h('span', {}, 'Undone.')); } }, 'Undo'));
+}
+const bulkDrafts = () => chosen().map((p) => calc.bulkEdit(p, edits, suggestStage));
+const bulkChanged = () => JSON.stringify(bulkDrafts()) !== JSON.stringify(chosen().map((p) => calc.bulkEdit(p, noEdits(), suggestStage)));
+
+function renderBulk() {
+  const list = bulkDrafts();
+  const n = list.length;
+  const others = state.plantings.filter((p) => !picked.has(p.id));
+  const all = [...others, ...list];
+  const scale = scaleFor(all);
+  const { months, lines } = axis(scale);
+  $('bulk-gantt').replaceChildren(h('div', { className: 'gantt' }, months, lines, ...list.map((p) => {
+    const problem = calc.orderNotes(p)[0] || calc.warnings(cropOf(p.crop), p, state).filter((w) => !w.quiet).map((w) => warnText(w, p))[0];
+    return h('div', { className: 'draft' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), bar(p, scale), problem ? h('small', {}, problem) : null);
+  })));
+  const ranges = calc.trayRanges(all);
+  const mats = calc.trayRanges(all, calc.matSpans);
+  const problems = [shortfall('Heat mats', mats, calc.trayRanges(list, calc.matSpans), state.mats), shortfall('Lights', ranges, calc.trayRanges(list), state.capacity)].filter(Boolean);
+  $('bulk-strip').replaceChildren(
+    h('div', { className: 'strip' },
+      ...(list.some((p) => p.mat) ? [h('span', { className: 'cap' }, 'Heat mats'), stripTrack(mats, scale, state.mats), h('span', { className: 'cap' }, 'Lights')] : []),
+      stripTrack(ranges, scale)),
+    ...(problems.length ? problems : ['Trays under lights for your whole plan']).map((x) => h('div', { className: `cap2${problems.length ? ' over' : ''}` }, x)));
+
+  const { days } = edits;
+  $('b-days-hint').textContent = days ? `Moved ${Math.abs(days)} ${Math.abs(days) === 1 ? 'day' : 'days'} ${days > 0 ? 'later' : 'earlier'}.` : 'Includes transplant and every stage.';
+  // A field shows the date they share. When they differ it is empty and the hint gives the range.
+  const field = (k, dates, scope) => {
+    const sorted = [...dates].sort();
+    const same = sorted[0] === sorted.at(-1);
+    const el = $(`b-${k}`);
+    const value = (same && sorted[0]) || '';
+    if (el.value !== value && document.activeElement !== el) el.value = value;
+    $(`b-${k}-hint`).textContent = [sorted.length && !same && `Now ${span(sorted[0], sorted.at(-1))}. A date here is given to ${scope}.`].filter(Boolean).join(' ');
+  };
+  const everyone = n === 1 ? 'this planting' : `all ${n}`;
+  field('transplant', list.map((p) => p.transplant), everyone);
+  field('start', list.map((p) => p.start), everyone);
+  for (const k of Object.keys(BULK)) {
+    const dates = list.map((p) => (k === 'potUp' ? p.potUp?.date : p[k])).filter(Boolean);
+    const missing = n - dates.length;
+    const open = dates.length > 0 || !!edits.add[k];
+    $(`b-${k}-slot`).hidden = open;
+    $(`b-${k}-set`).hidden = !open;
+    field(k, dates, k === 'potUp' && missing ? 'the ones that have it' : everyone);
+    const more = $(`b-${k}-more`);
+    more.hidden = !missing || !!edits.add[k];
+    more.textContent = `Add to the other ${missing}`;
+    if (missing && open) {
+      const why = !edits.add[k] ? `${dates.length} of ${n} have this.`
+        : k === 'potUp' ? `${missing} of ${n} already start in a big enough container. Add pot up to those one at a time.`
+          : `${missing} of ${n} have no suggested date. Set one here.`;
+      $(`b-${k}-hint`).textContent = `${why} ${$(`b-${k}-hint`).textContent}`.trim();
+    }
+  }
+  const text = $('b-notes').value;
+  const sample = list.find((p) => p.notes && state.plantings.find((x) => x.id === p.id).notes) || list[0];
+  $('b-notes-hint').textContent = (text.includes(calc.NOTE) ? `${calc.NOTE} stands for each planting’s own note.` : text.trim() ? 'Replaces each planting’s current note.' : 'Removes each planting’s current note.')
+    + (edits.notes?.trim() ? ` ${fullName(sample)}: “${sample.notes}”` : '');
+  $('bulk-save').disabled = !bulkChanged();
+  fitNumbers();
+}
+function saveBulk() {
+  undo = state.plantings;
+  const n = picked.size;
+  state.plantings = state.plantings.map((p) => (picked.has(p.id) ? calc.bulkEdit(p, edits, suggestStage) : p));
+  save();
+  picked = null;
+  $('bulk').close();
+  render();
+  $('undo-text').textContent = `Changed ${n} ${n === 1 ? 'planting' : 'plantings'}.`;
+  showBar('undo-bar');
+}
+async function closeBulk() {
+  if (!bulkChanged() || await ask('Discard your changes to these plantings?', 'Discard', 'Keep editing')) $('bulk').close();
 }
 
 // ---------- Setup ----------
@@ -966,15 +1022,14 @@ $('form').addEventListener('click', (e) => {
   if (size) addSize(size.dataset.size);
   if (remove) { on[remove.dataset.remove] = false; refresh(); }
 });
-$('goal').onclick = () => $('transplant').closest('fieldset').scrollIntoView({ block: 'start', behavior: 'smooth' });
-$('bulk').addEventListener('input', (e) => { if (!e.target.closest('#bulk-list')) renderBulk(); });
-$('bulk-all').onclick = () => { picked = new Set(picked.size === state.plantings.length ? [] : state.plantings.map((p) => p.id)); renderBulk(); };
-$('bulk-token').onclick = () => {
-  const el = $('bulk-notes');
-  el.setRangeText(calc.NOTE, el.selectionStart, el.selectionEnd, 'end');
-  renderBulk();
-};
-$('bulk-apply').onclick = applyBulk;
+$('pick-cancel').onclick = stopPicking;
+$('pick-all').onclick = () => { picked = new Set(chosen().length === state.plantings.length ? [] : state.plantings.map((p) => p.id)); render(); };
+$('pick-edit').onclick = openBulk;
+$('bulk-cancel').onclick = closeBulk;
+$('bulk').addEventListener('cancel', (e) => { if (bulkChanged()) { e.preventDefault(); closeBulk(); } });
+$('bulk-save').onclick = saveBulk;
+$('undo').onclick = () => { state.plantings = undo; save(); showBar('bar'); render(); };
+$('undo-ok').onclick = () => showBar('bar');
 $('copy').onclick = saveAndCopy;
 $('cancel').onclick = closeEditor;
 $('editor').addEventListener('cancel', (e) => { if (changed()) { e.preventDefault(); closeEditor(); } });
@@ -998,7 +1053,7 @@ $('import').onclick = () => $('file').click();
 $('file').onchange = importPlan;
 addEventListener('resize', fitNumbers);
 // Another tab changed the plan: show that version instead of overwriting it later.
-addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open) { state = load(); render(); } });
+addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); } });
 navigator.storage?.persist?.().catch(() => {});
 render();
 
