@@ -180,7 +180,7 @@ Trays     1  2          3      4!   2
 - Setup always has at least one garden. With one, it is not named anywhere and there is nothing to choose.
 - With more, each has a name, ZIP lookup and frost dates, and each planting has a Garden. New plantings start with the garden of the last one saved.
 - Suggestions, warnings and frost lines use the planting's own garden. Changing the garden moves no dates.
-- The chart, on screen and printed, is grouped by garden in Setup's order, by start date within each. Each group has its own frost lines.
+- The chart, on screen and printed, is grouped by garden in Setup's order, by start date within each. Each group has its own title, months and frost lines, on one shared time scale so bars line up with the tray counts.
 - To-dos stay in date order and name the garden. Frost dates are listed for gardens that have plantings.
 - Plants and seeds adds up all gardens.
 - Removing a garden that has plantings asks whether to move them to another garden (the default) or delete them.

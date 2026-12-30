@@ -144,7 +144,7 @@ function axis({ from, to, pct }, dates) {
 
 const frostText = (x) => [x.frostAvg && `Average last frost ${show(x.frostAvg)}`, x.frostSafe && `safe ${show(x.frostSafe)}`].filter(Boolean).join(', ').replace(/^s/, 'S');
 
-// Rows for some plantings under one line of months, grouped by place, each with its own frost lines.
+// Rows for some plantings, grouped by place, each with its own title, months and frost lines.
 function gantt(plants, scale, row) {
   const only = manyPlaces() ? null : state.places[0];
   const { months, lines, frost, now } = axis(scale, only && planFrost(only));
@@ -152,9 +152,9 @@ function gantt(plants, scale, row) {
   const groups = usedPlaces(plants).map((x) => {
     const own = axis(scale, planFrost(x));
     Object.assign(frost, own.frost);
-    return h('section', { className: 'place' }, own.lines, h('h2', {}, placeName(x), h('small', {}, frostText(x))), ...plants.filter((p) => placeOf(p) === x).map(row));
+    return h('section', { className: 'place' }, own.lines, h('div', { className: 'place-head' }, h('h2', {}, placeName(x), h('small', {}, frostText(x))), own.months), ...plants.filter((p) => placeOf(p) === x).map(row));
   });
-  return { el: h('div', { className: 'gantt' }, months, ...groups), frost, now };
+  return { el: h('div', { className: 'gantt' }, ...groups), frost, now };
 }
 
 function bar(p, { pct, box }) {
@@ -515,20 +515,19 @@ function paperChart(plants, ranges, mats) {
   const shared = linesFor(only);
   const row = (cls, head, ...cell) => h('tr', { className: cls }, h('th', { scope: 'row' }, ...head), h('td', {}, shared.cloneNode(true), ...cell));
   const rowsFor = (list, lines) => list.map((p) => h('tr', {}, h('th', { scope: 'row' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), ' ', h('span', {}, `${show(p.start)} to ${show(p.transplant)}`)), h('td', {}, lines.cloneNode(true), bar(p, scale))));
-  const groups = only ? [h('tbody', {}, ...rowsFor(plants, shared))]
-    : usedPlaces(plants).map((x) => h('tbody', {}, h('tr', { className: 'place' }, h('th', { scope: 'rowgroup', colSpan: 2 }, h('b', {}, placeName(x)), ' ', h('span', {}, frostText(x)))),
-      ...rowsFor(plants.filter((p) => placeOf(p) === x), linesFor(x))));
+  // A table for each garden, so its name and months repeat at the top if it runs onto another page.
+  const head = (name, note) => h('thead', {}, h('tr', { className: name ? 'place' : '' }, h('th', {}, ...(name ? [h('b', {}, name), ' ', h('span', {}, note)] : [])), h('td', {}, axis(scale).months)));
   const strip = (name, all, room) => row('trays', [h('b', {}, name), room == null ? null : h('span', {}, ` room for ${num(room)}`)], h('div', { className: 'strip' }, stripTrack(all, scale, room)));
   const counts = (title, all, room) => [h('h3', {}, title), h('ul', { className: 'counts' }, ...all.map((r) => h('li', { className: over(r.total, room) ? 'bad' : '' },
     h('span', {}, span(r.from, r.to)), h('span', {}, num(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : '')))))];
+  const trays = h('tbody', { className: 'keep' },
+    mats.length ? strip('Trays on heat mats', mats, state.mats) : null,
+    strip('Trays under lights', ranges, state.capacity));
   return h('section', {},
     paperTitle('chart'), paperFacts(plants),
-    h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}), h('td', {}, axis(scale).months))),
-      ...groups,
-      h('tbody', { className: 'keep' },
-        mats.length ? strip('Trays on heat mats', mats, state.mats) : null,
-        strip('Trays under lights', ranges, state.capacity))),
+    ...(only ? [h('table', {}, head(), h('tbody', {}, ...rowsFor(plants, shared)), trays)]
+      : [...usedPlaces(plants).map((x) => h('table', {}, head(placeName(x), frostText(x)), h('tbody', {}, ...rowsFor(plants.filter((p) => placeOf(p) === x), linesFor(x))))),
+        h('table', { className: 'keep' }, head('Trays', 'for all gardens'), trays)]),
     legend(plants, frost, false),
     ...(mats.length ? counts('Trays on heat mats', mats, state.mats) : []),
     ...counts('Trays under lights', ranges, state.capacity));
