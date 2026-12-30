@@ -471,7 +471,7 @@ ZIP → the three nearest NOAA stations within 50 miles → the user taps one �
 - ZIP locations: Census Bureau 2024 ZCTA gazetteer, 33,791 codes. PO-box-only ZIP codes are not in it.
 - Half of ZIP codes have a station within 8 miles, 99% within 24. 304 have none within 50, mostly in Hawaii, Puerto Rico, the Pacific islands, south Florida and Alaska.
 - Distance and elevation are shown because the nearest station can be thousands of feet higher or lower.
-- The year is the one being planned: from the current frost date, else the latest transplant, else the next spring.
+- Only the month and day of a frost date count, looked up or typed. The year is the one being planned: from the latest transplant still to come, else the next spring.
 - `scripts/frost.py` builds `js/frost/`, one file of about 20 KB or less per first two digits. The app loads only the one it needs, and the full ZIP code never leaves the device. NOAA next updates its normals after 2030.
 
 ## Later

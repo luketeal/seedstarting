@@ -71,6 +71,11 @@ const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
 // Places are what the app calls gardens, each with its own frost dates. With only one, the app doesn't mention them.
 const manyPlaces = () => state.places.length > 1;
 const placeOf = (p) => state.places.find((x) => x.id === p.place) || state.places[0];
+// A place's frost dates in a planting's year, in the plan's latest year, and in the season being planned.
+const yearOf = (p) => Number(p.transplant.slice(0, 4));
+const nextSeason = (more = []) => calc.frostSeason(calc.toISO(today()), [...state.plantings.map((p) => p.transplant), ...more]);
+const frostFor = (p) => calc.frostIn(placeOf(p), p.transplant ? yearOf(p) : nextSeason());
+const planFrost = (x) => calc.frostIn(x, state.plantings.length ? Math.max(...state.plantings.map(yearOf)) : nextSeason());
 const placeName = (x) => x.name.trim() || `Garden ${state.places.indexOf(x) + 1}`;
 const nameAndPlace = (p) => fullName(p) + (manyPlaces() ? ` (${placeName(placeOf(p))})` : '');
 const usedPlaces = (plants) => (manyPlaces() ? state.places.filter((x) => plants.some((p) => placeOf(p) === x)) : state.places);
@@ -109,8 +114,8 @@ function scaleFor(plants) {
   return { from, to, pct, box };
 }
 
-// `place` is the garden whose frost lines to draw, if any.
-function axis({ from, to, pct }, place) {
+// `dates` are the frost dates to draw lines for, if any.
+function axis({ from, to, pct }, dates) {
   const months = h('div', { className: 'months', 'aria-hidden': 'true' });
   const lines = h('div', { className: 'lines', 'aria-hidden': 'true' });
   const firsts = [];
@@ -127,7 +132,7 @@ function axis({ from, to, pct }, place) {
   const inView = (day) => day > from && day < to;
   // Which frost lines are on the chart: average, and safe (1 year in 10 has a later one).
   const frost = {};
-  for (const [k, date, cls] of [['avg', place?.frostAvg, 'frost'], ['safe', place?.frostSafe, 'frost safe']]) {
+  for (const [k, date, cls] of [['avg', dates?.frostAvg, 'frost'], ['safe', dates?.frostSafe, 'frost safe']]) {
     if (!date || !inView(calc.toDay(date))) continue;
     frost[k] = true;
     lines.append(h('i', { className: cls, style: { left: pct(calc.toDay(date)) + '%' } }));
@@ -142,10 +147,10 @@ const frostText = (x) => [x.frostAvg && `Average last frost ${show(x.frostAvg)}`
 // Rows for some plantings under one line of months, grouped by place, each with its own frost lines.
 function gantt(plants, scale, row) {
   const only = manyPlaces() ? null : state.places[0];
-  const { months, lines, frost, now } = axis(scale, only);
+  const { months, lines, frost, now } = axis(scale, only && planFrost(only));
   if (only) return { el: h('div', { className: 'gantt' }, months, lines, ...plants.map(row)), frost, now };
   const groups = usedPlaces(plants).map((x) => {
-    const own = axis(scale, x);
+    const own = axis(scale, planFrost(x));
     Object.assign(frost, own.frost);
     return h('section', { className: 'place' }, own.lines, h('h2', {}, placeName(x), h('small', {}, frostText(x))), ...plants.filter((p) => placeOf(p) === x).map(row));
   });
@@ -207,7 +212,7 @@ function render() {
     const stages = [p.mat && `off the heat mat ${show(p.mat)}`, p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
     const notes = calc.orderNotes(p);
     // With dates out of order, timing advice would only confuse.
-    const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, placeOf(p)).filter((w) => !w.quiet);
+    const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, frostFor(p)).filter((w) => !w.quiet);
     const pick = picked ? { role: 'checkbox', 'aria-checked': String(picked.has(p.id)), 'data-id': p.id } : {};
     return h('button', { type: 'button', className: 'row', ...pick, onclick: () => (picked ? togglePick(p.id) : openEditor(p)) },
       h('span', { className: 'top' },
@@ -377,7 +382,7 @@ function agenda(plants) {
   const short = Object.entries(SPACE).flatMap(([kind, [, what, key, spans]]) => calc.trayRanges(plants, spans)
     .map((r, i) => ({ kind, i, from: r.from, to: r.to, by: r.total - state[key], text: `${shortOn(what, r.total - state[key])}, ${span(r.from, r.to)}`, bad: over(r.total, state[key]) })).filter((r) => r.bad));
   const mark = (x, text) => (manyPlaces() ? `${placeName(x)}: ${text.toLowerCase()}` : text);
-  const marks = usedPlaces(plants).flatMap((x) => [[x.frostAvg, mark(x, 'Average last frost')], [x.frostSafe, mark(x, 'Safe last frost (10% chance later)')]]).filter(([d]) => d);
+  const marks = usedPlaces(plants).flatMap((x) => { const f = planFrost(x); return [[f.frostAvg, mark(x, 'Average last frost')], [f.frostSafe, mark(x, 'Safe last frost (10% chance later)')]]; }).filter(([d]) => d);
   const dates = [...jobs.keys()].sort();
   const months = [];
   for (let m = monthOf(dates[0]); m <= monthOf(dates.at(-1)); m = nextMonth(m)) months.push(m);
@@ -506,7 +511,7 @@ function paperChart(plants, ranges, mats) {
   const scale = scaleFor(plants);
   const only = manyPlaces() ? null : state.places[0];
   const frost = {};
-  const linesFor = (x) => { const own = axis(scale, x); own.lines.querySelector('.today')?.remove(); Object.assign(frost, own.frost); return own.lines; };
+  const linesFor = (x) => { const own = axis(scale, x && planFrost(x)); own.lines.querySelector('.today')?.remove(); Object.assign(frost, own.frost); return own.lines; };
   const shared = linesFor(only);
   const row = (cls, head, ...cell) => h('tr', { className: cls }, h('th', { scope: 'row' }, ...head), h('td', {}, shared.cloneNode(true), ...cell));
   const rowsFor = (list, lines) => list.map((p) => h('tr', {}, h('th', { scope: 'row' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), ' ', h('span', {}, `${show(p.start)} to ${show(p.transplant)}`)), h('td', {}, lines.cloneNode(true), bar(p, scale))));
@@ -739,7 +744,7 @@ const link = ([name, href]) => h('a', { href, target: '_blank', rel: 'noopener' 
 const johnnys = (crop) => (crop.byGuide ? GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds')) : SOURCES.calculator);
 
 function renderWarnings(crop, v) {
-  const all = calc.orderNotes(v).length ? [] : calc.warnings(crop, v, placeOf(v));
+  const all = calc.orderNotes(v).length ? [] : calc.warnings(crop, v, frostFor(v));
   for (const at of ['transplant', 'start', 'outside', 'harden']) {
     const el = $('warn-' + at);
     const mine = all.filter((w) => w.at === at);
@@ -796,7 +801,7 @@ function refresh() {
     document.querySelector(`[data-add="${k}"]`).hidden = !!on[k];
   }
 
-  const set = calc.setOutRange(crop, placeOf(v).frostAvg);
+  const set = calc.setOutRange(crop, calc.frostIn(placeOf(v), nextSeason([v.transplant])).frostAvg);
   if (!crop?.setOut) hint('hint-transplant', crop?.outNote || '', 'transplant');
   else if (set) hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}: ${span(...set)}.`, 'transplant', set);
   else hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}. Add ${manyPlaces() ? `the frost date for ${placeName(placeOf(v))}` : 'your frost date'} in Setup to see dates.`, 'transplant');
@@ -853,7 +858,7 @@ function renderPreview(v, range) {
   const others = state.plantings.filter((p) => p.id !== editing?.id);
   const guess = !v.start && range ? { start: range[0], transplant: v.transplant } : null;
   const scale = scaleFor([...others, draft, ...(guess ? [guess] : [])]);
-  const { months, lines } = axis(scale, placeOf(v));
+  const { months, lines } = axis(scale, frostFor(v));
   const track = bar(draft, scale);
   if (guess) track.prepend(scale.box(calc.toDay(guess.start), calc.toDay(guess.transplant), 'ghost'));
   const counted = v.start && ready(v.sizes);
@@ -1061,7 +1066,7 @@ function renderBulk() {
   const all = [...others, ...list];
   const scale = scaleFor(all);
   $('bulk-gantt').replaceChildren(gantt(list, scale, (p) => {
-    const problem = calc.orderNotes(p)[0] || calc.warnings(cropOf(p.crop), p, placeOf(p)).filter((w) => !w.quiet).map((w) => warnText(w, p))[0];
+    const problem = calc.orderNotes(p)[0] || calc.warnings(cropOf(p.crop), p, frostFor(p)).filter((w) => !w.quiet).map((w) => warnText(w, p))[0];
     return h('div', { className: 'draft' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), bar(p, scale), problem ? h('small', {}, problem) : null);
   }).el);
   const ranges = calc.trayRanges(all);
@@ -1153,11 +1158,13 @@ function placeFields(place, i) {
   const many = manyPlaces();
   const legend = h('legend', {}, many ? placeName(place) : 'Spring frost');
   const found = h('div', { className: 'frost-found', id: id('frost-found'), role: 'status' });
-  const field = (key, name, props) => h('input', { id: id(name), value: place[key], ...props });
+  const shown = calc.frostIn(place, nextSeason()); // the year typed doesn't matter, so show the one being planned
+  const field = (key, name, props) => h('input', { id: id(name), value: shown[key] ?? place[key], ...props });
   const mark = () => { for (const el of found.querySelectorAll('.station')) el.setAttribute('aria-pressed', el.isChosen()); };
   const typed = (key) => (e) => { place[key] = e.target.value; save(); render(); mark(); };
-  const avg = field('frostAvg', 'frost-avg', { type: 'date', oninput: typed('frostAvg') });
-  const safe = field('frostSafe', 'frost-safe', { type: 'date', oninput: typed('frostSafe') });
+  const fix = (key) => (e) => { e.target.value = calc.frostIn(place, nextSeason())[key]; }; // after typing, not during
+  const avg = field('frostAvg', 'frost-avg', { type: 'date', oninput: typed('frostAvg'), onblur: fix('frostAvg') });
+  const safe = field('frostSafe', 'frost-safe', { type: 'date', oninput: typed('frostSafe'), onblur: fix('frostSafe') });
   const choose = (a, b) => { place.frostAvg = avg.value = a; place.frostSafe = safe.value = b; save(); render(); mark(); };
   const look = () => lookUpFrost(place, found, choose, mark);
   const zip = field('zip', 'zip', { type: 'text', inputMode: 'numeric', autocomplete: many ? 'off' : 'postal-code', maxLength: 5, placeholder: 'Optional',
@@ -1217,7 +1224,7 @@ async function lookUpFrost(place, el, choose, mark) {
   if (place.zip !== zip) return; // a slow answer to an earlier ZIP code
   if (!found) { tell(note(`${zip} is not in the list. If it is only for PO boxes, try the ZIP code of a nearby street address.`)); return; }
   if (!found.length) { tell(note(`No weather station within 50 miles of ${zip} has frost dates. Frost may be rare there. You can still type your own dates.`)); return; }
-  const season = calc.frostSeason(calc.toISO(today()), place.frostAvg, state.plantings.map((p) => p.transplant));
+  const season = nextSeason();
   const buttons = found.map((s) => {
     const avg = calc.frostDate(s.avg, season);
     const safe = calc.frostDate(s.safe, season);
@@ -1225,7 +1232,7 @@ async function lookUpFrost(place, el, choose, mark) {
       h('b', {}, s.name),
       h('span', {}, `${s.miles < 1 ? 'Under 1 mile' : s.miles === 1 ? '1 mile' : `${s.miles} miles`} away${s.feet == null ? '' : `, ${s.feet.toLocaleString('en-US')} ft elevation`}`),
       h('span', {}, `Average ${show(avg)}, safe ${show(safe)}`));
-    button.isChosen = () => place.frostAvg === avg && place.frostSafe === safe;
+    button.isChosen = () => place.frostAvg.slice(5) === avg.slice(5) && place.frostSafe.slice(5) === safe.slice(5);
     return button;
   });
   tell(note('Tap the station most like your garden. Elevation matters as well as distance.'), ...buttons,

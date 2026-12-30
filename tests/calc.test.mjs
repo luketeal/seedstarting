@@ -213,10 +213,10 @@ test('every crop has guides, and every named source exists', () => {
 });
 
 test('looked-up frost dates land in the season being planned', () => {
-  assert.equal(c.frostSeason('2026-12-30', '', []), 2027);
-  assert.equal(c.frostSeason('2027-03-01', '', []), 2027);
-  assert.equal(c.frostSeason('2027-03-01', '', ['2027-05-01', '2028-05-01']), 2028);
-  assert.equal(c.frostSeason('2026-12-30', '2025-05-08', ['2025-05-20']), 2027);
+  assert.equal(c.frostSeason('2026-12-30', []), 2027);
+  assert.equal(c.frostSeason('2027-03-01', []), 2027);
+  assert.equal(c.frostSeason('2027-03-01', ['2027-05-01', '2028-05-01']), 2028);
+  assert.equal(c.frostSeason('2026-12-30', ['2025-05-20']), 2027);
   assert.equal(c.frostDate('05-08', 2027), '2027-05-08');
   assert.equal(c.frostDate('07-13', 2027), '2027-07-13');
   assert.equal(c.frostDate('12-20', 2027), '2026-12-20');
@@ -292,4 +292,11 @@ test('Edit several can change the place without moving dates', () => {
   const p = { ...tomatoes, place: 'a' };
   assert.deepEqual(c.bulkEdit(p, { place: 'b' }), { ...c.bulkEdit(p, {}), place: 'b' });
   assert.equal(c.bulkEdit(p, {}).place, 'a');
+});
+
+test('the year of a frost date is ignored', () => {
+  assert.equal(c.frostSeason('2026-12-30', ['2026-04-18']), 2027);
+  assert.equal(c.frostSeason('2026-12-30', ['2026-04-18', '2027-05-01']), 2027);
+  assert.deepEqual(c.frostIn({ frostAvg: '2026-05-04', frostSafe: '' }, 2027), { frostAvg: '2027-05-04', frostSafe: '' });
+  assert.deepEqual(c.frostIn({ frostAvg: '2024-02-29', frostSafe: '2020-12-20' }, 2027), { frostAvg: '2027-02-28', frostSafe: '2026-12-20' });
 });
