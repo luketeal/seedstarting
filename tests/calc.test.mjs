@@ -184,7 +184,7 @@ test('no hardening off is a quiet note, and unknown crops give nothing', () => {
 test('hot and sweet peppers differ only in name and guides', () => {
   const { id, name, ...sweet } = crop('peppers');
   const { id: hotId, name: hotName, ...hot } = crop('hot-peppers');
-  assert.deepEqual([name, hotName], ['Peppers, Sweet', 'Peppers, Hot']);
+  assert.deepEqual([name, hotName], ['Peppers: Sweet', 'Peppers: Hot']);
   assert.deepEqual(hot, sweet);
   assert.deepEqual(WIDER['hot-peppers'], WIDER.peppers);
 });
