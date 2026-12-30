@@ -1,4 +1,4 @@
-import { CROPS, CONTAINERS } from './data.js';
+import { CROPS, CROP_GROUPS, CONTAINERS } from './data.js';
 import * as calc from './calc.js';
 
 const KEY = 'seedstarting.v2';
@@ -57,7 +57,8 @@ const trayText = (n) => `${num(n)} ${n > 0 && n <= 1 ? 'tray' : 'trays'}`;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const cropOf = (id) => CROPS.find((c) => c.id === id) || null;
-const nameOf = (p) => (p.crop === 'other' ? p.cropName : cropOf(p.crop)?.name || p.crop);
+const shortName = (crop) => crop?.name.replace(/ \(.*\)$/, '');
+const nameOf = (p) => (p.crop === 'other' ? p.cropName : shortName(cropOf(p.crop)) || p.crop);
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
 const planName = () => (state.name || '').trim();
 const over = (total, room = state.capacity) => room != null && total > room;
@@ -504,13 +505,13 @@ function refresh() {
   $('adders').hidden = Object.keys(STAGES).every((k) => on[k]);
 
   const set = calc.setOutRange(crop, state.frostAvg);
-  if (!crop) hint('hint-transplant', '', 'transplant');
+  if (!crop?.setOut) hint('hint-transplant', crop?.outNote || '', 'transplant');
   else if (set) hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}: ${span(...set)}.`, 'transplant', set);
   else hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}. Add your frost date in Setup to see dates.`, 'transplant');
 
   const range = calc.startRange(crop, v.transplant);
   if (range) hint('hint-start', `Johnny’s suggests ${weeksText(crop.weeks)} before transplant: ${span(...range)}.`, 'start', range);
-  else hint('hint-start', crop && !v.transplant ? 'Set the transplant date to see when to start.' : '', 'start');
+  else hint('hint-start', crop?.weeks && !v.transplant ? 'Set the transplant date to see when to start.' : '', 'start');
 
   const total = (sizes) => (sizes.length > 1 ? `Total: ${calc.totalPlants(sizes)} plants in ${trayText(sizes.reduce((n, x) => n + (x.trays || 0), 0))}` : '');
   $('total').textContent = total(v.sizes);
@@ -519,8 +520,8 @@ function refresh() {
   const off = calc.matRange(crop, v.start);
   document.querySelector('[data-add="mat"]').textContent = crop?.cool ? 'Add heat mat (not usually needed)' : 'Add heat mat';
   hint('hint-mat', [
-    crop?.cool && `${crop.name} germinates best in cool soil, below 70°F, so a mat may not help.`,
-    crop && `Takes ${crop.sprout.join(' to ')} days to sprout (${crop.sproutFrom}).`,
+    crop?.cool && `${shortName(crop)} germinates best in cool soil, below 70°F, so a mat may not help.`,
+    crop?.sprout && `Takes ${[...new Set(crop.sprout)].join(' to ')} days to sprout (${crop.sproutFrom}).`,
     'Move trays off once about half have sprouted. They count as under lights the whole time.',
   ].filter(Boolean).join(' '), 'mat', off);
 
@@ -739,7 +740,7 @@ async function importPlan() {
 function openSetupValues() { $('setup').close(); openSetup(); }
 
 // ---------- Wiring ----------
-$('crop').append(...CROPS.map((c) => h('option', { value: c.id }, c.name)), h('option', { value: 'other' }, 'Other crop'));
+$('crop').append(...Object.entries(CROP_GROUPS).map(([label, list]) => h('optgroup', { label }, ...list.map((c) => h('option', { value: c.id }, c.name)))), h('option', { value: 'other' }, 'Other crop'));
 $('add').onclick = () => openEditor();
 $('open-setup').onclick = openSetup;
 $('open-print').onclick = openPrint;
