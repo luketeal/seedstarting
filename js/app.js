@@ -459,9 +459,7 @@ function renderTodo() {
 
 const paperTitle = (kind) => h('h2', {}, planName() ? `${planName()}: ${kind}` : `Seed starting ${kind}`);
 function paperNotes(plants) {
-  const noted = plants.filter((p) => p.notes);
-  return noted.length ? h('div', { className: 'notes' }, h('h3', {}, 'Notes'),
-    h('ul', {}, ...noted.map((p) => h('li', {}, h('b', {}, fullName(p)), `: ${p.notes}`)))) : null;
+  return h('ul', {}, ...plants.filter((p) => p.notes).map((p) => h('li', {}, h('b', {}, fullName(p)), `: ${p.notes}`)));
 }
 function paperFacts() {
   const facts = [
@@ -518,8 +516,15 @@ function renderPaper() {
     $('print-list').checked ? paperMonths(plants) : null,
     $('print-seeds').checked ? paperSeeds(plants) : null,
   ].flat().filter(Boolean) : []);
-  // Notes are printed once, after the last section.
-  const withNotes = (list) => { const notes = paperNotes(plants); if (notes) list.at(-1)?.append(notes); return list; };
+  // Notes are printed once, after the last section, or by themselves.
+  const noted = plants.some((p) => p.notes);
+  $('print-notes-row').hidden = !noted;
+  const withNotes = (list) => {
+    if (!noted || !$('print-notes').checked) return list;
+    if (!list.length) return [h('section', { className: 'notes' }, paperTitle('notes'), paperNotes(plants))];
+    list.at(-1).append(h('div', { className: 'notes' }, h('h3', {}, 'Notes'), paperNotes(plants)));
+    return list;
+  };
   $('paper').replaceChildren(...withNotes(pages()));
   $('print-preview').replaceChildren(...withNotes(pages()));
   $('print-now').disabled = !$('paper').children.length;
@@ -1246,6 +1251,7 @@ addEventListener('hashchange', route);
 $('print-chart').onchange = renderPaper;
 $('print-list').onchange = renderPaper;
 $('print-seeds').onchange = renderPaper;
+$('print-notes').onchange = renderPaper;
 $('print-now').onclick = () => window.print();
 addEventListener('beforeprint', renderPaper); // the browser's own print command works too
 $('form').addEventListener('submit', submit);

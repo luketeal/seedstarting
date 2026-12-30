@@ -174,7 +174,7 @@ Trays     1  2          3      4!   2
 - Jobs have a box to tick. Ticking changes no dates. Jobs past their date and not ticked are also listed at the top as overdue.
 - Ticks are saved on the planting by stage (`done`). Removing a stage forgets its tick, and copies start with none.
 
-**Print**: opens a preview with a checkbox each for the Gantt chart and the to-do calendar. Either or both can be printed, each starting on its own page.
+**Print**: opens a preview with a checkbox each for the Gantt chart, the to-do calendar, plants and seeds, and notes. Any mix can be printed, each starting on its own page except notes, which follow the last one. Notes are on by default, can print alone, and the checkbox shows only when a planting has notes.
 
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
 - To-do calendar: one page per month with something in it, the calendar on top and that month's jobs below with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Calendar days show counts such as "Start 9". Short days have a thick border and "!", for black and white printers. The first and last weeks are filled out with gray days from the months either side, with their counts but not their jobs. Shortages and both frost dates are listed.
@@ -183,7 +183,7 @@ Trays     1  2          3      4!   2
 
 ### 2. Add/edit planting
 
-Dates (date pickers), tray sizes, optional stages, and notes. Two lines of the notes show under the bar on the plan, and all of them print once after the last section. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
+Dates (date pickers), tray sizes, optional stages, and notes. Two lines of the notes show under the bar on the plan, and all of them print once after the last section, unless Notes is unchecked. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
 
 ### 3. Setup
 
