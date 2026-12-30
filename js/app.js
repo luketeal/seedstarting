@@ -740,6 +740,8 @@ async function importPlan() {
 function openSetupValues() { $('setup').close(); openSetup(); }
 
 // ---------- Wiring ----------
+const { built } = $('version').dataset; // set by scripts/collect.sh
+if (built) $('version').textContent = `App updated ${new Date(built).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
 $('crop').append(...Object.entries(CROP_GROUPS).map(([label, list]) => h('optgroup', { label }, ...list.map((c) => h('option', { value: c.id }, c.name)))), h('option', { value: 'other' }, 'Other crop'));
 $('add').onclick = () => openEditor();
 $('open-setup').onclick = openSetup;

@@ -17,9 +17,7 @@ jobs:
           node-version: 22
       - run: node --test tests/*.test.mjs
       - name: Collect the site
-        run: |
-          mkdir _site
-          cp -r index.html styles.css icon.svg js _site/
+        run: sh scripts/collect.sh "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
