@@ -1,5 +1,5 @@
 // Pure planning rules. Dates are 'YYYY-MM-DD' strings; days are whole-day numbers (UTC).
-import { HARDEN_DAYS, OUTSIDE_DAYS } from './data.js';
+import { HARDEN_DAYS, OUTSIDE_DAYS, WIDER } from './data.js';
 
 export const toDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
 export const toISO = (day) => new Date(day * 864e5).toISOString().slice(0, 10);
@@ -113,4 +113,36 @@ export function orderNotes(p) {
   if (outside && start && outside < start) notes.push('Outside for good is before the start date.');
   if (outside && transplant && outside > transplant) notes.push('Outside for good is after the transplant date.');
   return notes;
+}
+
+// Advice about timing. These never block saving either. `at` is the date each one is about.
+export function warnings(crop, p, { frostAvg, frostSafe }) {
+  const found = [];
+  if (!crop || !p.transplant) return found;
+  const limits = { weeks: crop.weeks, earliest: crop.setOut?.[0], ...WIDER[crop.id] };
+  const { start, transplant, outside } = p;
+
+  if (start && limits.weeks) {
+    const weeks = Math.round((toDay(transplant) - toDay(start)) / 7); // so a few days over is fine
+    const [min, max] = limits.weeks;
+    if (weeks > 0 && (weeks < min || weeks > max)) found.push({ at: 'start', kind: weeks < min ? 'young' : 'old', weeks, range: limits.weeks, by: limits.weeksBy });
+  }
+
+  // A frost date from another year says nothing about this planting.
+  const sameSeason = (frost) => frost && Math.abs(toDay(transplant) - toDay(frost)) < 182;
+  if (limits.earliest != null) {
+    let early = false;
+    if (sameSeason(frostAvg)) {
+      const ok = addDays(frostAvg, 7 * limits.earliest);
+      // The usual few days outside before transplanting are not early.
+      const at = transplant < ok ? 'transplant' : outside && outside < addDays(ok, -OUTSIDE_DAYS) ? 'outside' : null;
+      if (at) { early = true; found.push({ at, kind: 'early', ok, earliest: limits.earliest, by: limits.earliestBy }); }
+    }
+    if (!early && limits.earliest >= 0 && sameSeason(frostSafe)) {
+      const at = outside && outside < transplant ? 'outside' : 'transplant';
+      if (p[at] < frostSafe) found.push({ at, kind: 'frost' });
+    }
+  }
+  if (!p.harden) found.push({ at: 'harden', kind: 'noHarden', quiet: true });
+  return found;
 }

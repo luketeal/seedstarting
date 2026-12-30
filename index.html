@@ -38,17 +38,20 @@
         <label>Variety <input id="variety" type="text" autocomplete="off" placeholder="Optional"></label>
       </div>
       <label id="crop-name-row" hidden>Crop name<input id="crop-name" type="text" autocomplete="off"></label>
+      <details id="guides"><summary></summary><div id="guides-body"></div></details>
 
       <fieldset>
         <legend>Transplant</legend>
         <label>Date<input id="transplant" type="date"></label>
         <div class="hint" id="hint-transplant"></div>
+        <div class="warns" id="warn-transplant" role="status"></div>
       </fieldset>
 
       <fieldset>
         <legend>Start seeds</legend>
         <label>Date<input id="start" type="date"></label>
         <div class="hint" id="hint-start"></div>
+        <div class="warns" id="warn-start" role="status"></div>
         <div id="sizes" class="sizes"></div>
         <p class="total" id="total"></p>
         <button type="button" class="btn" data-size="start">Add another tray size</button>
@@ -83,8 +86,10 @@
         <button type="button" class="btn quiet remove" data-remove="outside">Remove<span class="sr"> outside for good</span></button>
         <label>From<input id="outside" type="date"></label>
         <div class="hint" id="hint-outside"></div>
+        <div class="warns" id="warn-outside" role="status"></div>
       </fieldset>
 
+      <div class="warns" id="warn-harden" role="status"></div>
       <div class="adders" id="adders">
         <button type="button" class="btn" data-add="mat">Add heat mat</button>
         <button type="button" class="btn" data-add="pot">Add pot up</button>

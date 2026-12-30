@@ -1,5 +1,6 @@
 import { CROPS, CROP_GROUPS, CONTAINERS } from './data.js';
 import * as calc from './calc.js';
+import { SOURCES, GENERAL, GUIDES } from './guides.js';
 
 const KEY = 'seedstarting.v2';
 const $ = (id) => document.getElementById(id);
@@ -170,13 +171,15 @@ function render() {
   const rows = plants.map((p) => {
     const stages = [p.mat && `off the heat mat ${show(p.mat)}`, p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
     const notes = calc.orderNotes(p);
+    // With dates out of order, timing advice would only confuse.
+    const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, state).filter((w) => !w.quiet);
     return h('button', { type: 'button', className: 'row', onclick: () => openEditor(p) },
       h('span', { className: 'top' },
         h('span', { className: 'name' }, `${fullName(p)} (${calc.totalPlants(p.sizes)})`),
         h('span', { className: 'when' }, `${show(p.start)} to ${show(p.transplant)}`)),
       stages.length ? h('span', { className: 'sr' }, stages.join(', ')) : null,
       bar(p, scale),
-      notes.length ? h('span', { className: 'note' }, notes[0]) : null,
+      ...notes.slice(0, 1).concat(advice.map((w) => warnText(w, p))).map((x) => h('span', { className: 'note' }, x)),
       p.notes ? h('span', { className: 'memo' }, p.notes) : null);
   });
 
@@ -491,6 +494,61 @@ const about = ([a, b]) => {
 };
 const weeksText = ([a, b]) => (a === b ? `${a} weeks` : `${a} to ${b} weeks`);
 
+function warnText(w, p) {
+  const crop = shortName(cropOf(p.crop));
+  if (w.kind === 'young' || w.kind === 'old') return `${w.weeks} ${w.weeks === 1 ? 'week' : 'weeks'} from start to transplant is ${w.kind === 'old' ? 'long' : 'short'} for ${crop}. Suggested: ${weeksText(w.range)}.`;
+  if (w.kind === 'early') return `${w.at === 'outside' ? 'Outside for good' : 'Transplanting'} ${show(p[w.at])} is early for ${crop}. Suggested: ${show(w.ok)} or later, ${w.earliest ? '' : 'which is '}${about([w.earliest, w.earliest])}.`;
+  if (w.kind === 'frost') return `Frost is still possible until ${show(state.frostSafe)}, your safe last frost. Be ready to protect them.`;
+  return 'No hardening off is planned.';
+}
+const link = ([name, href]) => h('a', { href, target: '_blank', rel: 'noopener' }, name);
+const johnnys = (crop) => (crop.byGuide ? GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds')) : SOURCES.calculator);
+
+function renderWarnings(crop, v) {
+  const all = calc.orderNotes(v).length ? [] : calc.warnings(crop, v, state);
+  for (const at of ['transplant', 'start', 'outside', 'harden']) {
+    const el = $('warn-' + at);
+    const mine = all.filter((w) => w.at === at);
+    const texts = mine.map((w) => warnText(w, v));
+    const key = v.crop + texts.join();
+    if (el.dataset.key === key) continue; // leave links alone while typing elsewhere
+    el.dataset.key = key;
+    el.replaceChildren(...mine.map((w, i) => {
+      const from = w.kind === 'frost' ? [] : w.kind === 'noHarden' ? [SOURCES.unhSeed, SOURCES.uvmHarden] : [johnnys(crop), w.by && SOURCES[w.by]].filter(Boolean);
+      return h('div', { className: `warn${w.quiet ? ' quiet' : ''}` }, h('b', {}, texts[i]), from.length ? h('div', { className: 'from' }, ...from.map(link)) : null);
+    }));
+  }
+}
+
+const SPROUT_FROM = { UMaine: 'umaineSeeds', 'Iowa State': 'iowa', 'Colorado State': 'colorado', Delaware: 'delaware' };
+function sproutSources(crop) {
+  if (!crop.sprout) return [];
+  if (crop.group === 'Herbs') return [SOURCES.herbChart];
+  if (crop.group === 'Flowers') return [SOURCES.flowerGuide];
+  const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));
+  return crop.sproutFrom.split(' and ').map((name) => (SPROUT_FROM[name] ? SOURCES[SPROUT_FROM[name]] : guide));
+}
+function renderGuides(crop) {
+  const el = $('guides');
+  el.hidden = !crop;
+  if (!crop || el.dataset.crop === crop.id) return;
+  el.dataset.crop = crop.id;
+  const [tip, ...own] = GUIDES[crop.id];
+  const isJohnnys = ([, url]) => url.includes('johnnyseeds') || url.includes('almanac.com');
+  const list = (items) => h('ul', {}, ...items.map((x) => h('li', {}, link(x))));
+  el.querySelector('summary').textContent = `${tip ? 'Tips and sources' : 'Sources'} for ${shortName(crop)}`;
+  const sprout = sproutSources(crop);
+  $('guides-body').replaceChildren(...[
+    tip && h('p', {}, /\)\.?$/.test(tip) ? tip : `${tip} (Johnny’s)`),
+    h('h3', {}, 'Growing guides'),
+    list([...own.filter((x) => !isJohnnys(x)), ...GENERAL[crop.group].map((k) => SOURCES[k]), ...own.filter(isJohnnys)]),
+    crop.weeks && h('h3', {}, 'Suggested dates'),
+    crop.weeks && list([johnnys(crop)]),
+    sprout.length && h('h3', {}, 'Days to sprout'),
+    sprout.length && list(sprout),
+  ].filter(Boolean));
+}
+
 function refresh() {
   $('light').textContent = '';
   if (on.pot && potFollows) rows.pot[0].set(calc.totalPlants(rows.start.map((x) => x.get())));
@@ -534,6 +592,8 @@ function refresh() {
   const os = calc.outsideSuggestion(v.transplant);
   hint('hint-outside', 'Frees their space under the lights.', 'outside', os && [os]);
 
+  renderGuides(crop);
+  renderWarnings(crop, v);
   renderPreview(v, range);
 }
 
