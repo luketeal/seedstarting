@@ -51,17 +51,19 @@ ul { list-style: none; margin: 0; padding: 0; }
 .link { font: inherit; text-align: left; color: var(--accent); background: none; border: 0; padding: .5rem 0; min-height: 2.75rem; text-decoration: underline; cursor: pointer; }
 
 /* Gantt: the whole season always fits the width, so there is no sideways scrolling. */
-.gantt { position: relative; }
-.months { position: sticky; top: 0; z-index: 2; height: 1.75rem; background: var(--ground); border-bottom: 1px solid var(--line); font-size: .8125rem; color: var(--muted); }
+.gantt { position: relative; isolation: isolate; }
+.months { position: sticky; top: 0; z-index: 3; height: 1.75rem; background: var(--ground); border-bottom: 1px solid var(--line); font-size: .8125rem; color: var(--muted); }
 .months span { position: absolute; top: .25rem; padding-left: .25rem; white-space: nowrap; }
 .lines { position: absolute; inset: 1.75rem 0 0; pointer-events: none; }
 .lines i { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
-.lines i.frost { border-left: 2px dashed var(--out); }
+/* Drawn as a background because Safari on iPhone drew only the first dash of a long border. It sits over the bars
+   but under the text, with pale gaps and edges so it shows on any color. */
+.lines i.frost { z-index: 1; width: 2px; margin-left: -1px; border: 0; background: repeating-linear-gradient(var(--out) 0 6px, var(--ground) 6px 10px); box-shadow: 0 0 0 1px var(--ground); }
 .lines i.today { border-left: 2px solid var(--ink); }
 .row { position: relative; display: block; width: 100%; padding: .625rem 0 .75rem; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
 .row:focus-visible { outline-offset: -3px; }
 .row .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .75rem; margin-bottom: .375rem; }
-.row .name, .row .when, .row .note { background: var(--ground); }
+.row .name, .row .when, .row .note { position: relative; z-index: 2; background: var(--ground); }
 .row .name { font-weight: 600; overflow-wrap: anywhere; }
 .row .when { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .row .note { display: block; color: var(--over); font-size: .875rem; margin-top: .375rem; }
@@ -72,7 +74,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .potted { background: var(--light-2); }
 .harden::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--ground) 3px 5px); }
 .outside { background: var(--out); }
-.track .end { width: .25rem; margin-left: -.125rem; background: var(--ink); top: -.1875rem; bottom: -.1875rem; }
+.track .end { z-index: 2; width: .25rem; margin-left: -.125rem; background: var(--ink); top: -.1875rem; bottom: -.1875rem; }
 .swatch { display: inline-block; position: relative; width: 1.125rem; height: .75rem; vertical-align: -.0625rem; margin-right: .375rem; }
 .swatch.end { width: .25rem; background: var(--ink); }
 .swatch.frost { width: 0; border-left: 2px dashed var(--out); height: 1rem; }
