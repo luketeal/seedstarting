@@ -78,11 +78,10 @@ test('crops with no suggested timing or container give no suggestions', () => {
   assert.equal(c.startRange(cilantro, '2027-05-15'), null);
   assert.equal(c.setOutRange(cilantro, '2027-05-08'), null);
   assert.equal(c.potUpSuggestion(cilantro, one('c200', 200, 1), '2027-03-27', '2027-05-15'), null);
-  assert.equal(c.matRange(crop('cardoon'), '2027-03-20'), null);
 });
 
 test('every crop has germination days, and the later date is the default', () => {
-  for (const k of CROPS.filter((x) => x.id !== 'cardoon')) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
+  for (const k of CROPS) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
   assert.deepEqual(c.matRange(crop('peppers'), '2027-03-20'), ['2027-03-27', '2027-04-03']);
   assert.equal(c.matRange(null, '2027-03-20'), null);
 });
@@ -185,7 +184,7 @@ test('no hardening off is a quiet note, and unknown crops give nothing', () => {
 test('every crop has guides, and every named source exists', () => {
   for (const k of CROPS) {
     const links = GUIDES[k.id].slice(1);
-    assert.ok(k.id === 'cardoon' || links.length, k.id);
+    assert.ok(links.length, k.id);
     for (const [name, url] of links) assert.ok(name && url.startsWith('https://'), k.id);
     assert.ok(GENERAL[k.group].every((x) => SOURCES[x]));
   }

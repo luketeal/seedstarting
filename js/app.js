@@ -523,6 +523,7 @@ function renderWarnings(crop, v) {
 const SPROUT_FROM = { UMaine: 'umaineSeeds', 'Iowa State': 'iowa', 'Colorado State': 'colorado', Delaware: 'delaware' };
 function sproutSources(crop) {
   if (!crop.sprout) return [];
+  if (crop.id === 'cardoon') return [SOURCES.territorialCardoon];
   if (crop.group === 'Herbs') return [SOURCES.herbChart];
   if (crop.group === 'Flowers') return [SOURCES.flowerGuide];
   const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));

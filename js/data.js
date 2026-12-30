@@ -67,7 +67,7 @@ const FLOWERS = [
   crop('black-eyed-susan', 'Black-eyed Susan (rudbeckia)', [5, 7], [0, 0], 72, [7, 14], 'Johnny’s'),
   crop('butterfly-weed', 'Butterfly weed (asclepias)', [7, 9], [0, 0], null, [14, 21], 'Johnny’s'),
   crop('calendula', 'Calendula', [4, 5], [0, 0], null, [7, 14], 'Johnny’s'),
-  crop('cardoon', 'Cardoon', [6, 8], [0, 0], null, null, 'Johnny’s'),
+  crop('cardoon', 'Cardoon', [6, 8], [0, 0], 50, [10, 20], 'Territorial'),
   crop('celosia', 'Celosia', [6, 8], [1, 1], 72, [8, 14], 'Johnny’s'),
   crop('cerinthe', 'Cerinthe', [6, 6], [1, 1], null, [5, 21], 'Johnny’s'),
   crop('clarkia', 'Clarkia', [4, 4], [1, 1], null, [5, 10], 'Johnny’s'),

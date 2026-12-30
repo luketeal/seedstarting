@@ -304,7 +304,7 @@ Mint: early spring, young plants can take some freezing. Cilantro and dill: John
 | Black-eyed Susan (rudbeckia) | 5–7 | On last frost | 7–14 | 72 |
 | Butterfly weed (asclepias) | 7–9 | On last frost | 14–21 | — |
 | Calendula | 4–5 | On last frost | 7–14 | — |
-| Cardoon | 6–8 | On last frost | — | — |
+| Cardoon | 6–8 (Johnny's; Wisconsin agrees) | On last frost | 10–20 ([Territorial](https://territorialseed.com/pages/growing-guide/artichoke-cardoon)) | 50 |
 | Celosia | 6–8 | 1 week after | 8–14 | 72 |
 | Cerinthe | 6 | 1 week after | 5–21 | — |
 | Clarkia | 4 | 1 week after | 5–10 | — |
