@@ -159,7 +159,7 @@ function render() {
   const ranges = calc.trayRanges(plants);
   const mats = calc.trayRanges(plants, calc.matSpans);
   renderSummary(plants, ranges, mats);
-  $('open-print').hidden = !plants.length;
+  $('open-print').hidden = $('open-seeds').hidden = !plants.length;
   const plan = $('plan');
   if (!plants.length) {
     plan.replaceChildren(h('div', { className: 'empty' },
@@ -192,9 +192,7 @@ function render() {
       ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), stripTrack(mats, scale, state.mats)] : []),
       h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
     legend(plants, frost, now),
-    picked ? '' : h('div', { className: 'more' },
-      h('button', { type: 'button', className: 'btn', id: 'open-seeds', onclick: openSeeds }, 'Plants and seeds'),
-      plants.length > 1 ? h('button', { type: 'button', className: 'btn', id: 'edit-several', onclick: startPicking }, 'Edit several') : null));
+    ...(plants.length > 1 && !picked ? [h('button', { type: 'button', className: 'btn', id: 'edit-several', onclick: startPicking }, 'Edit several')] : []));
   if (picked) renderPicks();
   fitNumbers();
 }
@@ -1040,8 +1038,9 @@ const { built } = $('version').dataset; // set by scripts/collect.sh
 if (built) $('version').textContent = `App updated ${new Date(built).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
 $('crop').append(...Object.entries(CROP_GROUPS).map(([label, list]) => h('optgroup', { label }, ...list.map((c) => h('option', { value: c.id }, c.name)))), h('option', { value: 'other' }, 'Other crop'));
 $('add').onclick = () => openEditor();
-$('open-setup').onclick = openSetup;
-$('open-print').onclick = openPrint;
+$('open-menu').onclick = () => $('menu').showModal();
+$('menu').onclick = (e) => { if (e.target === $('menu')) $('menu').close(); }; // a tap outside the panel
+for (const [id, open] of [['open-seeds', openSeeds], ['open-print', openPrint], ['open-setup', openSetup]]) $(id).onclick = () => { $('menu').close(); open(); };
 $('print-chart').onchange = renderPaper;
 $('print-list').onchange = renderPaper;
 $('print-seeds').onchange = renderPaper;

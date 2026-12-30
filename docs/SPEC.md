@@ -169,6 +169,8 @@ Trays     1  2          3      4!   2
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
 - List: every action in date order with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Over-capacity ranges and the average last frost are included.
 
+**Menu**: the button at the bottom left opens a side panel with Plants and seeds, Print and Setup. Its items sit at the bottom, in thumb reach. Add planting stays on the bar.
+
 ### 2. Add/edit planting
 
 Dates (date pickers), tray sizes, optional stages, and notes. Two lines of the notes show under the bar on the plan, and all of them print once after the last section. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
@@ -429,7 +431,7 @@ Transplant is at the top because suggestions count back from it. The form then r
 ## Plants and seeds
 
 - Each planting has seeds per cell, 3 unless changed. Seeds = plants × seeds per cell, counting one plant per cell. No germination rates: they differ from one seed lot to the next.
-- "Plants and seeds" on the plan lists both by crop, then variety, with repeat plantings of a variety added together. It is also a print choice, off by default.
+- "Plants and seeds" in the menu lists both by crop, then variety, with repeat plantings of a variety added together. It is also a print choice, off by default.
 
 ## Home screen and saved data
 
