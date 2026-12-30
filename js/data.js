@@ -26,7 +26,8 @@ const VEGETABLES = [
   crop('melons', 'Melons', [3, 4], [2, 2], 50, [6, 8], 'UMaine'),
   crop('okra', 'Okra', [4, 6], [2, 4], 50, [13, 17], 'Delaware'),
   crop('onions', 'Onions', [8, 10], [-4, -4], 128, [7, 10], 'UMaine'),
-  crop('peppers', 'Peppers', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
+  crop('hot-peppers', 'Peppers: Hot', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
+  crop('peppers', 'Peppers: Sweet', [8, 8], [2, 2], 50, [7, 14], 'Johnny’s and UMaine'),
   crop('pumpkins', 'Pumpkins', [3, 4], [2, 2], 50, [5, 10], 'Iowa State'),
   crop('spinach', 'Spinach', [4, 6], [-6, -3], 128, [6, 14], 'Colorado State', { cool: true }),
   crop('squash', 'Squash', [3, 4], [2, 2], 50, [4, 6], 'UMaine'),
@@ -148,6 +149,7 @@ export const CONTAINERS = [
 
 // Where an extension service allows more than Johnny's, warnings use the wider limit.
 // weeks: from start to transplant. earliest: weeks after last frost. The By fields name a source.
+const PEPPERS = { weeks: [8, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' };
 export const WIDER = {
   artichoke: { weeks: [6, 12], weeksBy: 'umaineArtichoke' },
   broccoli: { weeks: [3, 6], weeksBy: 'unhWhen', earliest: -6, earliestBy: 'uvmPlanting' },
@@ -158,7 +160,8 @@ export const WIDER = {
   eggplant: { weeks: [6, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' },
   leeks: { earliest: -4, earliestBy: 'unhWhen' },
   melons: { earliest: 1, earliestBy: 'uvmPlanting' },
-  peppers: { weeks: [8, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' },
+  'hot-peppers': PEPPERS,
+  peppers: PEPPERS,
   pumpkins: { earliest: 1, earliestBy: 'uvmPlanting' },
   'swiss-chard': { weeks: [4, 6], weeksBy: 'unhWhen' },
   tomatoes: { weeks: [5, 8], weeksBy: 'unhWhen' },

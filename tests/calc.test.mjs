@@ -181,6 +181,14 @@ test('no hardening off is a quiet note, and unknown crops give nothing', () => {
   assert.deepEqual(c.warnings(null, { transplant: '2027-05-22' }, {}), []);
 });
 
+test('hot and sweet peppers differ only in name and guides', () => {
+  const { id, name, ...sweet } = crop('peppers');
+  const { id: hotId, name: hotName, ...hot } = crop('hot-peppers');
+  assert.deepEqual([name, hotName], ['Peppers: Sweet', 'Peppers: Hot']);
+  assert.deepEqual(hot, sweet);
+  assert.deepEqual(WIDER['hot-peppers'], WIDER.peppers);
+});
+
 test('every crop has guides, and every named source exists', () => {
   for (const k of CROPS) {
     const links = GUIDES[k.id].slice(1);

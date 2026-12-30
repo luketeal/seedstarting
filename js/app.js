@@ -495,7 +495,7 @@ const about = ([a, b]) => {
 const weeksText = ([a, b]) => (a === b ? `${a} weeks` : `${a} to ${b} weeks`);
 
 function warnText(w, p) {
-  const crop = shortName(cropOf(p.crop));
+  const crop = shortName(cropOf(p.crop))?.replace(/^(.*): (.*)$/, (_, kind, type) => `${type} ${kind.toLowerCase()}`); // "Hot peppers"
   if (w.kind === 'young' || w.kind === 'old') return `${w.weeks} ${w.weeks === 1 ? 'week' : 'weeks'} from start to transplant is ${w.kind === 'old' ? 'long' : 'short'} for ${crop}. Suggested: ${weeksText(w.range)}.`;
   if (w.kind === 'early') return `${w.at === 'outside' ? 'Outside for good' : 'Transplanting'} ${show(p[w.at])} is early for ${crop}. Suggested: ${show(w.ok)} or later, ${w.earliest ? '' : 'which is '}${about([w.earliest, w.earliest])}.`;
   if (w.kind === 'frost') return `Frost is still possible until ${show(state.frostSafe)}, your safe last frost. Be ready to protect them.`;
@@ -526,7 +526,7 @@ function sproutSources(crop) {
   if (crop.id === 'cardoon') return [SOURCES.territorialCardoon];
   if (crop.group === 'Herbs') return [SOURCES.herbChart];
   if (crop.group === 'Flowers') return [SOURCES.flowerGuide];
-  const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));
+  const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips, 'hot-peppers': SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));
   return crop.sproutFrom.split(' and ').map((name) => (SPROUT_FROM[name] ? SOURCES[SPROUT_FROM[name]] : guide));
 }
 function renderGuides(crop) {
