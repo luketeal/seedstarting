@@ -6,17 +6,17 @@ export const toISO = (day) => new Date(day * 864e5).toISOString().slice(0, 10);
 export const addDays = (iso, n) => toISO(toDay(iso) + n);
 
 export function startRange(crop, transplant) {
-  if (!crop || !transplant) return null;
+  if (!crop?.weeks || !transplant) return null;
   return [addDays(transplant, -7 * crop.weeks[1]), addDays(transplant, -7 * crop.weeks[0])];
 }
 
 export function setOutRange(crop, lastFrost) {
-  if (!crop || !lastFrost) return null;
+  if (!crop?.setOut || !lastFrost) return null;
   return crop.setOut.map((w) => addDays(lastFrost, 7 * w));
 }
 
 // Only suggested when some of the chosen cells are smaller than the crop typically needs.
-export const needsPotUp = (crop, container) => !!crop && !!container && container.per / container.spots > crop.typical;
+export const needsPotUp = (crop, container) => !!crop?.typical && !!container && container.per / container.spots > crop.typical;
 export function potUpSuggestion(crop, sizes, start, transplant) {
   if (!start || !transplant || start >= transplant || !sizes.some((s) => needsPotUp(crop, s.container))) return null;
   const a = toDay(start);
@@ -25,7 +25,7 @@ export function potUpSuggestion(crop, sizes, start, transplant) {
 
 // Off the heat mat: [soonest, latest]. The latest is the default, so a mat is not counted as free too early.
 export function matRange(crop, start) {
-  if (!crop || !start) return null;
+  if (!crop?.sprout || !start) return null;
   return crop.sprout.map((n) => addDays(start, n));
 }
 

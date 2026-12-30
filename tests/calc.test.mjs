@@ -64,8 +64,24 @@ test('tray counts by date range match the spec example', () => {
   ]);
 });
 
+test('crop ids are unique and every range runs low to high', () => {
+  assert.equal(new Set(CROPS.map((k) => k.id)).size, CROPS.length);
+  for (const k of CROPS) {
+    for (const r of [k.weeks, k.setOut, k.sprout]) if (r) assert.ok(r.length === 2 && r[0] <= r[1], k.id);
+    assert.ok((k.weeks && k.setOut) || k.outNote, k.id);
+  }
+});
+
+test('crops with no suggested timing or container give no suggestions', () => {
+  const cilantro = crop('cilantro');
+  assert.equal(c.startRange(cilantro, '2027-05-15'), null);
+  assert.equal(c.setOutRange(cilantro, '2027-05-08'), null);
+  assert.equal(c.potUpSuggestion(cilantro, one('c200', 200, 1), '2027-03-27', '2027-05-15'), null);
+  assert.equal(c.matRange(crop('cardoon'), '2027-03-20'), null);
+});
+
 test('every crop has germination days, and the later date is the default', () => {
-  for (const k of CROPS) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
+  for (const k of CROPS.filter((x) => x.id !== 'cardoon')) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
   assert.deepEqual(c.matRange(crop('peppers'), '2027-03-20'), ['2027-03-27', '2027-04-03']);
   assert.equal(c.matRange(null, '2027-03-20'), null);
 });

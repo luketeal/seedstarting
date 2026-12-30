@@ -212,7 +212,7 @@ Source: [Johnny's comparison chart](https://www.johnnyseeds.com/growers-library/
 
 ## Crops (editable, users can add their own)
 
-Suggested columns are Johnny's calculator, vegetables only. Set-out is relative to last frost. Read 2026-12-29.
+Vegetables. Herbs and flowers are in their own section below. Suggested columns are Johnny's calculator. Set-out is relative to last frost. Read 2026-12-29.
 
 Timing is stored in weeks because that is how the sources give it. The app always shows it as calendar dates, e.g. "Start Apr 3 – Apr 10".
 
@@ -248,6 +248,118 @@ Timing is stored in weeks because that is how the sources give it. The app alway
 ‡ From a [West Virginia table](https://extension.wvu.edu/files/d/afd82393-94a4-45b9-bdfd-d763c0f0d2c6/vegetable-seeding-transplanting.pdf) read via search summary only; the file refused direct access.
 
 Where Johnny's gives a container range such as 50- to 72-cell, the smaller cell is used as typical.
+
+## Herbs and flowers
+
+All from Johnny's, read 2026-12-30. A dash means Johnny's gives nothing, so the app suggests nothing.
+
+- Dates: [Johnny's calculator](https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html), which covers 7 herbs and every flower here. The other herbs use Johnny's own crop guides ([index](https://www.johnnyseeds.com/growers-library/herbs/key-growing-information-herbs-index.html)), which count weeks back from last frost.
+- Germination: [herb chart](https://www.johnnyseeds.com/on/demandware.static/-/Library-Sites-JSSSharedLibrary/default/dw2b7fa1a1/assets/information/herb-growing-guide-comparison-chart.pdf) and [flower guide](https://www.johnnyseeds.com/on/demandware.static/-/Library-Sites-JSSSharedLibrary/default/dweed6cbb6/assets/information/flower-growing-guide.pdf). Zinnia combines 3–5 days at 80–85°F with 5–7 days at 70–75°F.
+- Typical container: the flower guide, smaller cell where it gives a range. No herb guide read gives a tray cell count.
+- The "may not need a mat" note shows where the best germination temperature is entirely below 70°F.
+- The calculator marks some, such as basil, cosmos and sunflowers, as usually direct-sown. The app does not show that yet.
+
+### Herbs
+
+| Plant | Weeks before set-out | Set-out | Days to germinate | Typical container | Dates from |
+|---|---|---|---|---|---|
+| Basil | 6 | 1 week after | 5–10 | — | calculator |
+| Catnip | 6–8 | On last frost | 7–10 | — | guide |
+| Chamomile | 4–6 | 1 week after | 10–14 | — | calculator |
+| Chives | 6–8 | On last frost | 7–14 | — | guide |
+| Cilantro | — | See note | 7–10 | — | guide |
+| Dill | — | See note | 7–21 | — | guide |
+| Lavender | 8–10 | On last frost | 14–21 | — | guide |
+| Lemon balm | 6–8 | On last frost | 7–14 | — | guide |
+| Marjoram | 8–10 | On last frost | 7–14 | — | guide |
+| Mint | 6–8 | See note | 10–14 | — | guide |
+| Oregano | 8–10 | 1 week after | 7–14 | — | calculator |
+| Parsley | 9–10 | 1 week after | 14–30 | — | calculator |
+| Rosemary | 10–12 | 1 week after | 14–21 | — | calculator |
+| Sage | 6–8 | 1 week after | 7–21 | — | calculator |
+| Stevia | 6–8 | On last frost | 7–21 | — | guide |
+| Thyme | 8–10 | 1 week after | 14–21 | — | calculator |
+
+Mint: early spring, young plants can take some freezing. Cilantro and dill: Johnny's recommends sowing in the garden.
+
+### Flowers
+
+| Plant | Weeks before set-out | Set-out | Days to germinate | Typical container |
+|---|---|---|---|---|
+| Ageratum | 6–8 | On last frost | 7–10 | — |
+| Alyssum | 4–5 | 1 week after | 8–10 | — |
+| Amaranthus | 4–6 | 1 week after | 7–10 | — |
+| Ammobium | 5–6 | 1 week after | 4–8 | — |
+| Aster, China | 6–8 | On last frost | 10–14 | 72 |
+| Atriplex | 4–6 | 1 week after | 7–14 | — |
+| Bachelor’s button (centaurea) | 3–4 | On last frost | 7–14 | — |
+| Bee balm (monarda) | 7–9 | On last frost | 10–14 | — |
+| Bells of Ireland | 6–8 | On last frost | 12–21 | — |
+| Black-eyed Susan (rudbeckia) | 5–7 | On last frost | 7–14 | 72 |
+| Butterfly weed (asclepias) | 7–9 | On last frost | 14–21 | — |
+| Calendula | 4–5 | On last frost | 7–14 | — |
+| Cardoon | 6–8 | On last frost | — | — |
+| Celosia | 6–8 | 1 week after | 8–14 | 72 |
+| Cerinthe | 6 | 1 week after | 5–21 | — |
+| Clarkia | 4 | 1 week after | 5–10 | — |
+| Columbine | 8–10 | 1 week after | 21–28 | — |
+| Corn cockle (agrostemma) | 4–5 | On last frost | 7–14 | — |
+| Cosmos | 5–7 | On last frost | 7–10 | 50 |
+| Dahlia (from seed) | 4–5 | 1 week after | 3–5 | — |
+| Delphinium | 10–16 | On last frost | 10–20 | — |
+| Didiscus | 4–6 | 1 week after | 14–21 | — |
+| Drumstick flower (craspedia) | 6–8 | On last frost | 14–18 | — |
+| Dusty miller | 8–10 | 1 week after | 7–10 | — |
+| Echinacea | 8–10 | 1 week after | 10–15 | — |
+| Echinops | 6–8 | 1 week after | 14–21 | 50 |
+| Eryngium | 10–16 | 1 week after | 7–10 | — |
+| Eucalyptus | 8–10 | On last frost | 14–21 | 128 |
+| False Queen Anne’s lace (ammi) | 4–6 | On last frost | 12–16 | — |
+| Forget-me-not (cynoglossum) | 3–4 | On last frost | 5–8 | — |
+| Foxglove (digitalis) | 10–12 | On last frost | 14–21 | — |
+| Geranium | 7–9 | 1 week after | 7–10 | 288 |
+| Globe amaranth (gomphrena) | 6–8 | On last frost | 5–14 | 72 |
+| Gypsophila | 6–8 | 1 week after | 7–14 | — |
+| Helipterum | 6–8 | 1 week after | 14–21 | — |
+| Hibiscus | 6–8 | 1 week after | 3–5 | — |
+| Hyacinth bean | 4–6 | 1 week after | 5–12 | — |
+| Kale, ornamental | 4–6 | On last frost | 10–14 | — |
+| Larkspur | 5–7 | On last frost | 14–21 | 72 |
+| Lisianthus | 12–13 | On last frost | 10–15 | 288 |
+| Lupine | 4–8 | 2 weeks before | 14–21 | — |
+| Marigold | 4–6 | 1 week after | 4–7 | 72 |
+| Matricaria (feverfew) | 5–7 | 1 week after | 10–14 | — |
+| Mexican sunflower (tithonia) | 6 | 1 week after | 7–14 | — |
+| Morning glory | 3–4 | 1 week after | 5–14 | — |
+| Nasturtium | 3–4 | 1 week after | 7–14 | — |
+| Nicotiana | 5–6 | 1 week after | 7–14 | 72 |
+| Nigella | 4–6 | On last frost | 10–14 | — |
+| Pansy (viola) | 7–9 | 1–2 weeks before | 4–7 | — |
+| Petunia | 4–6 | 1 week after | 6–10 | 288 |
+| Phlox | 4–6 | 1–2 weeks before | 5–10 | — |
+| Pincushion flower (scabiosa) | 4–8 | On last frost | 10–12 | — |
+| Poppy, California | 2–3 | On last frost | 14–21 | — |
+| Poppy, Iceland | 6–8 | On last frost | 7–12 | 128 |
+| Portulaca | 4–6 | 1 week after | 3–5 | 288 |
+| Safflower (carthamus) | 4–5 | On last frost | 10–14 | 50 |
+| Salvia | 6–8 | On last frost | 5–12 | 72 |
+| Scarlet runner bean | 2–3 | See note | 4–7 | — |
+| Snapdragon | 8–10 | On last frost | 7–14 | 128 |
+| Snow-on-the-mountain (euphorbia) | 4–6 | On last frost | 10–14 | — |
+| Statice | 5–6 | On last frost | 5–14 | 50 |
+| Stock | 5–6 | On last frost | 7–14 | 128 |
+| Strawflower | 4–6 | On last frost | 7–10 | 72 |
+| Sunflower | 2–3 | On last frost | 7–14 | 72 |
+| Sunflower, perennial (Helianthus maximiliani) | 8–10 | On last frost | 14 | — |
+| Sweet Annie (artemisia) | 5–6 | On last frost | 7–21 | — |
+| Sweet pea | 4–6 | 1–2 weeks before | 14–21 | 72 |
+| Sweet William (dianthus) | 6–8 | 1–2 weeks before | 7–14 | — |
+| Verbena | 8–12 | On last frost | 14–28 | — |
+| Xeranthemum | 5–8 | 1 week after | 7–14 | 72 |
+| Yarrow | 8–10 | On last frost | 10–14 | 72 |
+| Zinnia | 4 | 1 week after | 3–7 | 72 |
+
+Scarlet runner bean: once soil reaches 60°F.
 
 ## Plant info: tips and links
 
@@ -303,7 +415,7 @@ ZIP → coordinates (zippopotam.us) → nearby stations (ACIS `StnMeta`) → fre
 
 Dragging bars to change dates.
 
-To-do list, planned vs. actual dates, copy last year's plan, herbs and flowers, calendar export, device sync.
+To-do list, planned vs. actual dates, copy last year's plan, calendar export, device sync.
 
 ## Assumptions
 
