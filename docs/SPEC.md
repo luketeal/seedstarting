@@ -110,7 +110,7 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 | Melons | 6–8 | UMaine |
 | Okra | 13–17 | Delaware |
 | Onions | 7–10 | UMaine |
-| Peppers | 7–14 | Johnny's and UMaine |
+| Peppers (hot and sweet) | 7–14 | Johnny's and UMaine |
 | Pumpkins | 5–10 | Iowa State |
 | Spinach | 6–14 | Colorado State |
 | Squash | 4–6 | UMaine |
@@ -119,6 +119,7 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 | Watermelon | 3–10 | Iowa State |
 
 - Johnny's own figures: [artichoke](https://www.johnnyseeds.com/on/demandware.static/-/Library-Sites-JSSSharedLibrary/default/dw47d5cfbd/assets/information/artichoke-globe-growing-instructions.pdf) 8–12 days at 70–80°F, celery 2–3 weeks, [peppers](https://www.johnnyseeds.com/growers-library/vegetables/peppers/growing-tips-successful-pepper-transplants.html) 7–8 days at 80–90°F, tomatoes 5–7 days. No days were found for its other vegetables.
+- Hot and sweet peppers are separate only so they can be told apart on the plan. Johnny's, UNH and Minnesota give one timing for both.
 - UMaine's: celery 9–21, peppers 9–14, tomatoes 6–12.
 - [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables), [Colorado State](https://extension.colostate.edu/resource/vegetable-planting-guide/).
 - [Delaware](https://sites.udel.edu/weeklycropupdate/?p=17705) lists days by soil temperature: collards at 68–77°F, okra at 77–86°F. Okra is slower on a 70°F mat: 27 days at 68°F.
@@ -241,7 +242,7 @@ Timing is stored in weeks because that is how the sources give it. The app alway
 | Melons* | 3–4 | 2 weeks after | 3–4 | 1 week after | 50 | UNH agrees. UVM: set out 1–2 weeks after |
 | Okra | 4–6 | 2–4 weeks after | 4–6 | 2 weeks after | 50 | Johnny's guide: 4–5 weeks |
 | Onions | 8–10 | 4 weeks before | 8–10 | 4 weeks before | 128 | UNH agrees. Johnny's guide: sow 6–8 weeks before last frost |
-| Peppers | 8 | 2 weeks after | 8–10 | 1 week after | 50 | UNH: 8–10 weeks. UVM: set out 1–2 weeks after |
+| Peppers (hot and sweet) | 8 | 2 weeks after | 8–10 | 1 week after | 50 | UNH: 8–10 weeks. UVM: set out 1–2 weeks after |
 | Pumpkins* | 3–4 | 2 weeks after | 3–4 | 1 week after | 50 | UNH agrees. Johnny's guide: about 3 weeks. UVM: set out 1–2 weeks after |
 | Spinach* | 4–6 | 3–6 weeks before | 4–6 | 6 weeks before | 128 † | UNH agrees |
 | Squash* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees. Johnny's winter squash guide: 3 weeks |
@@ -400,7 +401,8 @@ Every crop shows its own guides from the table, plus these general guides:
 | Melons | Start no more than a month ahead. Tender even after hardening off. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/melons/melons-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/cantaloupes) |
 | Okra | 3 seeds per cell, thinned to 1. Do not disturb the roots. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/okra/okra-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/okra) |
 | Onions | 1 seed per 128-cell, or 3 seeds per 1½" cell. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/onions/onions-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/onions) |
-| Peppers | Pot up when the first true leaves appear. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/peppers/peppers-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/bell-peppers) |
+| Hot peppers | Pot up when the first true leaves appear. | [New Mexico State](https://cpi.nmsu.edu/chile-info/growing-chile-pages/growing-tips.html) · [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/peppers/peppers-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/jalapeno-peppers) |
+| Sweet peppers | Pot up when the first true leaves appear. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/peppers/peppers-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/bell-peppers) |
 | Pumpkins | 2–3 seeds per cell, thinned to 1. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/pumpkins/pumpkins-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/pumpkins) |
 | Spinach | None yet. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/spinach/spinach-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/spinach) |
 | Squash | Winter squash: 2–3 seeds per cell, thinned to 1–2. | [Johnny's summer](https://www.johnnyseeds.com/growers-library/vegetables/summer-squash/summer-squash-key-growing-information.html), [winter](https://www.johnnyseeds.com/growers-library/vegetables/winter-squash/winter-squash-key-growing-information.html) | [Almanac zucchini](https://www.almanac.com/plant/zucchini), [winter](https://www.almanac.com/plant/winter-squash) |

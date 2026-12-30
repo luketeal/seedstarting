@@ -526,7 +526,7 @@ function sproutSources(crop) {
   if (crop.id === 'cardoon') return [SOURCES.territorialCardoon];
   if (crop.group === 'Herbs') return [SOURCES.herbChart];
   if (crop.group === 'Flowers') return [SOURCES.flowerGuide];
-  const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));
+  const guide = { artichoke: SOURCES.artichokeSheet, peppers: SOURCES.pepperTips, 'hot-peppers': SOURCES.pepperTips }[crop.id] || GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds'));
   return crop.sproutFrom.split(' and ').map((name) => (SPROUT_FROM[name] ? SOURCES[SPROUT_FROM[name]] : guide));
 }
 function renderGuides(crop) {
