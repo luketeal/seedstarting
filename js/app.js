@@ -4,7 +4,8 @@ import { SOURCES, GENERAL, GUIDES } from './guides.js';
 
 const KEY = 'seedstarting.v2';
 const $ = (id) => document.getElementById(id);
-const blank = () => ({ version: 2, name: '', capacity: null, mats: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
+const PLACE = { id: 'first', name: '', zip: '', frostAvg: '', frostSafe: '' };
+const blank = () => ({ version: 2, name: '', capacity: null, mats: null, places: [{ ...PLACE }], containers: [], plantings: [] });
 
 // ---------- Storage ----------
 let canSave = true;
@@ -26,13 +27,17 @@ function readPlan(text) {
   const d = JSON.parse(text);
   if (d?.version !== 2 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
   const isText = (v) => v == null || typeof v === 'string';
-  const ok = (p) => isText(p.notes) && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
+  // A plan from before places has one set of frost dates.
+  const { frostAvg = '', frostSafe = '', zip = '', places = [{ ...PLACE, frostAvg, frostSafe, zip }], ...rest } = d;
+  const okPlace = (x) => x && x.id && typeof x.name === 'string' && typeof x.zip === 'string' && [x.frostAvg, x.frostSafe].every((v) => v === '' || isDate(v));
+  if (!Array.isArray(places) || !places.length || !places.every(okPlace)) throw new Error('bad places');
+  const ok = (p) => isText(p.notes) && isText(p.place) && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
     && (p.seeds == null || (Number.isInteger(p.seeds) && p.seeds > 0))
     && (p.done == null || typeof p.done === 'object')
     && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
     && (!p.mat || isDate(p.mat)) && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
   if (!isText(d.name) || !d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
-  return { ...blank(), ...d };
+  return { ...blank(), ...rest, places };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); canSave = true; } catch { canSave = false; }
@@ -63,14 +68,22 @@ const cropOf = (id) => CROPS.find((c) => c.id === id) || null;
 const shortName = (crop) => crop?.name.replace(/ \(.*\)$/, '');
 const nameOf = (p) => (p.crop === 'other' ? p.cropName : shortName(cropOf(p.crop)) || p.crop);
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
+// Places are the gardens, each with its own frost dates. With only one, the app doesn't mention them.
+const manyPlaces = () => state.places.length > 1;
+const placeOf = (p) => state.places.find((x) => x.id === p.place) || state.places[0];
+const placeName = (x) => x.name.trim() || `Place ${state.places.indexOf(x) + 1}`;
+const nameAndPlace = (p) => fullName(p) + (manyPlaces() ? ` (${placeName(placeOf(p))})` : '');
+const usedPlaces = (plants) => (manyPlaces() ? state.places.filter((x) => plants.some((p) => placeOf(p) === x)) : state.places);
+const placeOptions = () => state.places.map((x) => h('option', { value: x.id }, placeName(x)));
 const planName = () => (state.name || '').trim();
 const over = (total, room = state.capacity) => room != null && total > room;
 const usesMats = (plants) => plants.some((p) => p.mat);
 const worstOf = (ranges) => ranges.reduce((a, r) => (!a || r.total > a.total ? r : a), null);
 
 // In-page confirmation: some hosts block the browser's own confirm box.
-function ask(text, yes, no) {
+function ask(text, yes, no, extra = '') {
   $('ask-text').textContent = text;
+  $('ask-extra').replaceChildren(extra);
   $('ask-yes').textContent = yes;
   $('ask-no').textContent = no;
   const box = $('ask');
@@ -96,7 +109,8 @@ function scaleFor(plants) {
   return { from, to, pct, box };
 }
 
-function axis({ from, to, pct }) {
+// `place` is the garden whose frost lines to draw, if any.
+function axis({ from, to, pct }, place) {
   const months = h('div', { className: 'months', 'aria-hidden': 'true' });
   const lines = h('div', { className: 'lines', 'aria-hidden': 'true' });
   const firsts = [];
@@ -113,7 +127,7 @@ function axis({ from, to, pct }) {
   const inView = (day) => day > from && day < to;
   // Which frost lines are on the chart: average, and safe (1 year in 10 has a later one).
   const frost = {};
-  for (const [k, date, cls] of [['avg', state.frostAvg, 'frost'], ['safe', state.frostSafe, 'frost safe']]) {
+  for (const [k, date, cls] of [['avg', place?.frostAvg, 'frost'], ['safe', place?.frostSafe, 'frost safe']]) {
     if (!date || !inView(calc.toDay(date))) continue;
     frost[k] = true;
     lines.append(h('i', { className: cls, style: { left: pct(calc.toDay(date)) + '%' } }));
@@ -121,6 +135,21 @@ function axis({ from, to, pct }) {
   const now = inView(today());
   if (now) lines.append(h('i', { className: 'today', style: { left: pct(today()) + '%' } }));
   return { months, lines, frost, now };
+}
+
+const frostText = (x) => [x.frostAvg && `Average last frost ${show(x.frostAvg)}`, x.frostSafe && `safe ${show(x.frostSafe)}`].filter(Boolean).join(', ').replace(/^s/, 'S');
+
+// Rows for some plantings under one line of months, grouped by place, each with its own frost lines.
+function gantt(plants, scale, row) {
+  const only = manyPlaces() ? null : state.places[0];
+  const { months, lines, frost, now } = axis(scale, only);
+  if (only) return { el: h('div', { className: 'gantt' }, months, lines, ...plants.map(row)), frost, now };
+  const groups = usedPlaces(plants).map((x) => {
+    const own = axis(scale, x);
+    Object.assign(frost, own.frost);
+    return h('section', { className: 'place' }, own.lines, h('h2', {}, placeName(x), h('small', {}, frostText(x))), ...plants.filter((p) => placeOf(p) === x).map(row));
+  });
+  return { el: h('div', { className: 'gantt' }, months, ...groups), frost, now };
 }
 
 function bar(p, { pct, box }) {
@@ -174,12 +203,11 @@ function render() {
     return;
   }
   const scale = scaleFor(plants);
-  const { months, lines, frost, now } = axis(scale);
-  const rows = plants.map((p) => {
+  const { el: chart, frost, now } = gantt(plants, scale, (p) => {
     const stages = [p.mat && `off the heat mat ${show(p.mat)}`, p.potUp && `pot up ${show(p.potUp.date)}`, p.harden && `harden off ${show(p.harden)}`, p.outside && `outside for good ${show(p.outside)}`].filter(Boolean);
     const notes = calc.orderNotes(p);
     // With dates out of order, timing advice would only confuse.
-    const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, state).filter((w) => !w.quiet);
+    const advice = notes.length ? [] : calc.warnings(cropOf(p.crop), p, placeOf(p)).filter((w) => !w.quiet);
     const pick = picked ? { role: 'checkbox', 'aria-checked': String(picked.has(p.id)), 'data-id': p.id } : {};
     return h('button', { type: 'button', className: 'row', ...pick, onclick: () => (picked ? togglePick(p.id) : openEditor(p)) },
       h('span', { className: 'top' },
@@ -193,7 +221,7 @@ function render() {
 
   const cap = (text, room) => text + (room == null ? '' : `, room for ${num(room)}`);
   plan.replaceChildren(
-    h('div', { className: 'gantt' }, months, lines, ...rows),
+    chart,
     h('button', { type: 'button', className: 'strip', onclick: tapStrip },
       ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), h('span', { className: 'track-of', 'data-kind': 'mats' }, stripTrack(mats, scale, state.mats))] : []),
       h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See plantings')), h('span', { className: 'track-of', 'data-kind': 'lights' }, stripTrack(ranges, scale))),
@@ -216,6 +244,7 @@ function fitNumbers() {
 }
 
 function legend(plants, frost, now) {
+  const only = manyPlaces() ? null : state.places[0];
   const item = (cls, text) => h('span', {}, h('span', { className: 'swatch ' + cls }), text);
   return h('div', { className: 'legend' },
     usesMats(plants) ? item('mat', 'On a heat mat, under lights') : null,
@@ -224,8 +253,8 @@ function legend(plants, frost, now) {
     plants.some((p) => p.harden) ? item('potted harden', 'Hardening off') : null,
     plants.some((p) => p.outside) ? item('outside', 'Outside for good') : null,
     item('end', 'Transplant'),
-    frost.avg ? item('frost', `Average last frost, ${show(state.frostAvg)}`) : null,
-    frost.safe ? item('frost safe', `Safe last frost, ${show(state.frostSafe)} (10% chance later)`) : null,
+    frost.avg ? item('frost', `Average last frost${only ? `, ${show(only.frostAvg)}` : ''}`) : null,
+    frost.safe ? item('frost safe', `Safe last frost${only ? `, ${show(only.frostSafe)}` : ''} (10% chance later)`) : null,
     now ? item('today', 'Today') : null);
 }
 
@@ -253,7 +282,8 @@ function renderSummary(plants, ranges, mats) {
     const text = short ? shortOn('heat mats', total - state.mats) : `Heat mats: up to ${trayText(total)}`;
     el.append(h('p', { className: short ? 'over' : '' }, `${text}, ${span(from, to)}.`));
   }
-  const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', !state.frostAvg && 'your last frost'].filter(Boolean);
+  const noFrost = state.places.filter((x) => !x.frostAvg).map((x) => (manyPlaces() ? `the last frost for ${placeName(x)}` : 'your last frost'));
+  const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', ...noFrost].filter(Boolean);
   if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: () => go('setup') }, `Set ${new Intl.ListFormat('en').format(missing)}`));
 }
 
@@ -288,7 +318,7 @@ function renderSpace() {
       h('p', {}, short ? `${shortOn(what, r.total - state[key])}.` : state[key] == null ? '' : `Room for ${num(state[key])}.`)),
     ...r.parts.map((x) => h('div', { className: 'uses' },
       r.parts.length > 1 ? h('h4', {}, span(x.from, x.to)) : null,
-      ...(x.uses.length ? x.uses.map((u) => h('p', {}, h('span', {}, fullName(u.planting)), h('span', {}, num(u.trays)))) : [h('p', {}, 'Empty')]))),
+      ...(x.uses.length ? x.uses.map((u) => h('p', {}, h('span', {}, nameAndPlace(u.planting)), h('span', {}, num(u.trays)))) : [h('p', {}, 'Empty')]))),
     h('div', { className: 'pair' }, step(-1, 'Earlier'), step(1, 'Later')),
     others.length ? h('button', { type: 'button', className: 'btn', onclick: () => { const at = others.findIndex((x) => x.to >= r.from); openSpace(other, at < 0 ? null : at); } }, SPACE[other][0]) : '');
   $('ranges-body').scrollTop = 0;
@@ -339,14 +369,15 @@ const monthOf = (day) => (typeof day === 'number' ? calc.toISO(day) : day).slice
 const nextMonth = (m) => monthOf(calc.toDay(`${m}-01`) + 32);
 const COUNTS = { start: 'Start', mat: 'Off mat', pot: 'Pot up', harden: 'Harden', outside: 'Outside', transplant: 'Transplant' };
 const isDone = ({ kind, planting }) => !!planting.done?.[kind];
-const jobText = ({ kind, planting }) => { const [a, b] = JOBS[kind](planting); return [a, h('b', {}, fullName(planting)), b]; };
+const jobText = ({ kind, planting }) => { const [a, b] = JOBS[kind](planting); return [a, h('b', {}, fullName(planting)), manyPlaces() ? ` (${placeName(placeOf(planting))})` : '', b]; };
 
 // Everything with a date: jobs, frost dates, and when lights or heat mats are short.
 function agenda(plants) {
   const jobs = new Map(calc.toDos(plants).map((d) => [d.date, d.jobs]));
   const short = Object.entries(SPACE).flatMap(([kind, [, what, key, spans]]) => calc.trayRanges(plants, spans)
     .map((r, i) => ({ kind, i, from: r.from, to: r.to, by: r.total - state[key], text: `${shortOn(what, r.total - state[key])}, ${span(r.from, r.to)}`, bad: over(r.total, state[key]) })).filter((r) => r.bad));
-  const marks = [[state.frostAvg, 'Average last frost'], [state.frostSafe, 'Safe last frost (10% chance later)']].filter(([d]) => d);
+  const mark = (x, text) => (manyPlaces() ? `${placeName(x)}: ${text.toLowerCase()}` : text);
+  const marks = usedPlaces(plants).flatMap((x) => [[x.frostAvg, mark(x, 'Average last frost')], [x.frostSafe, mark(x, 'Safe last frost (10% chance later)')]]).filter(([d]) => d);
   const dates = [...jobs.keys()].sort();
   const months = [];
   for (let m = monthOf(dates[0]); m <= monthOf(dates.at(-1)); m = nextMonth(m)) months.push(m);
@@ -459,13 +490,13 @@ function renderTodo() {
 
 const paperTitle = (kind) => h('h2', {}, planName() ? `${planName()}: ${kind}` : `Seed starting ${kind}`);
 function paperNotes(plants) {
-  return h('ul', {}, ...plants.filter((p) => p.notes).map((p) => h('li', {}, h('b', {}, fullName(p)), `: ${p.notes}`)));
+  return h('ul', {}, ...plants.filter((p) => p.notes).map((p) => h('li', {}, h('b', {}, nameAndPlace(p)), `: ${p.notes}`)));
 }
-function paperFacts() {
+function paperFacts(plants) {
   const facts = [
     state.capacity != null && `Lights hold ${trayText(state.capacity)}`,
     state.mats != null && `heat mats hold ${trayText(state.mats)}`,
-    state.frostAvg && `average last frost ${show(state.frostAvg)}`,
+    ...usedPlaces(plants).filter((x) => x.frostAvg).map((x, i) => `${i ? '' : 'average last frost '}${show(x.frostAvg)}${manyPlaces() ? ` at ${placeName(x)}` : ''}`),
     `printed ${show(today())}`,
   ].filter(Boolean).join(', ');
   return h('p', { className: 'facts' }, facts[0].toUpperCase() + facts.slice(1));
@@ -473,18 +504,23 @@ function paperFacts() {
 
 function paperChart(plants, ranges, mats) {
   const scale = scaleFor(plants);
-  const { months, lines, frost } = axis(scale);
-  lines.querySelector('.today')?.remove();
-  const row = (cls, head, ...cell) => h('tr', { className: cls }, h('th', { scope: 'row' }, ...head), h('td', {}, lines.cloneNode(true), ...cell));
+  const only = manyPlaces() ? null : state.places[0];
+  const frost = {};
+  const linesFor = (x) => { const own = axis(scale, x); own.lines.querySelector('.today')?.remove(); Object.assign(frost, own.frost); return own.lines; };
+  const shared = linesFor(only);
+  const row = (cls, head, ...cell) => h('tr', { className: cls }, h('th', { scope: 'row' }, ...head), h('td', {}, shared.cloneNode(true), ...cell));
+  const rowsFor = (list, lines) => list.map((p) => h('tr', {}, h('th', { scope: 'row' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), ' ', h('span', {}, `${show(p.start)} to ${show(p.transplant)}`)), h('td', {}, lines.cloneNode(true), bar(p, scale))));
+  const groups = only ? [h('tbody', {}, ...rowsFor(plants, shared))]
+    : usedPlaces(plants).map((x) => h('tbody', {}, h('tr', { className: 'place' }, h('th', { scope: 'rowgroup', colSpan: 2 }, h('b', {}, placeName(x)), ' ', h('span', {}, frostText(x)))),
+      ...rowsFor(plants.filter((p) => placeOf(p) === x), linesFor(x))));
   const strip = (name, all, room) => row('trays', [h('b', {}, name), room == null ? null : h('span', {}, ` room for ${num(room)}`)], h('div', { className: 'strip' }, stripTrack(all, scale, room)));
   const counts = (title, all, room) => [h('h3', {}, title), h('ul', { className: 'counts' }, ...all.map((r) => h('li', { className: over(r.total, room) ? 'bad' : '' },
     h('span', {}, span(r.from, r.to)), h('span', {}, num(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : '')))))];
   return h('section', {},
-    paperTitle('chart'), paperFacts(),
+    paperTitle('chart'), paperFacts(plants),
     h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}), h('td', {}, months))),
-      h('tbody', {},
-        ...plants.map((p) => row('', [h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), ' ', h('span', {}, `${show(p.start)} to ${show(p.transplant)}`)], bar(p, scale)))),
+      h('thead', {}, h('tr', {}, h('th', {}), h('td', {}, axis(scale).months))),
+      ...groups,
       h('tbody', { className: 'keep' },
         mats.length ? strip('Trays on heat mats', mats, state.mats) : null,
         strip('Trays under lights', ranges, state.capacity))),
@@ -497,7 +533,7 @@ function paperChart(plants, ranges, mats) {
 function paperMonths(plants) {
   const plan = agenda(plants);
   return plan.months.filter((m) => plan.items(m).length).map((m, i) => h('section', {},
-    h('h2', {}, `${planName() ? `${planName()}: ` : ''}${monthName(m)}`), i ? null : paperFacts(),
+    h('h2', {}, `${planName() ? `${planName()}: ` : ''}${monthName(m)}`), i ? null : paperFacts(plants),
     monthGrid(plan, m, true),
     ...plan.items(m).map(([date, x]) => h('div', { className: 'day' },
       h('h3', {}, dayName(date)),
@@ -618,7 +654,7 @@ function openEditor(p) {
   editing = p || null;
   $('editor-title').textContent = p ? 'Edit planting' : 'Add planting';
   $('delete').hidden = !p;
-  fill(p || { crop: 'tomatoes', sizes: [fullTray(box('c72'))] });
+  fill(p || { crop: 'tomatoes', place: state.lastPlace, sizes: [fullTray(box('c72'))] });
   for (const el of $('form').querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
   if (!$('editor').open) $('editor').showModal();
   refresh();
@@ -631,6 +667,9 @@ function fill(p) {
   $('crop-name').value = p.cropName || '';
   $('variety').value = p.variety || '';
   $('notes').value = p.notes || '';
+  $('place').replaceChildren(...placeOptions());
+  $('place').value = placeOf(p).id;
+  $('place-row').hidden = !manyPlaces();
   $('transplant').value = p.transplant || '';
   $('start').value = p.start || '';
   setRows('start', p.sizes);
@@ -650,6 +689,7 @@ function read() {
     cropName: $('crop').value === 'other' ? $('crop-name').value.trim() : '',
     variety: $('variety').value.trim(),
     notes: $('notes').value.trim(),
+    place: $('place').value,
     transplant: $('transplant').value,
     start: $('start').value,
     sizes: rows.start.map((x) => x.get()),
@@ -692,14 +732,14 @@ function warnText(w, p) {
   const crop = shortName(cropOf(p.crop))?.replace(/^(.*): (.*)$/, (_, kind, type) => `${type} ${kind.toLowerCase()}`); // "Hot peppers"
   if (w.kind === 'young' || w.kind === 'old') return `${w.weeks} ${w.weeks === 1 ? 'week' : 'weeks'} from start to transplant is ${w.kind === 'old' ? 'long' : 'short'} for ${crop}. Suggested: ${weeksText(w.range)}.`;
   if (w.kind === 'early') return `${w.at === 'outside' ? 'Outside for good' : 'Transplanting'} ${show(p[w.at])} is early for ${crop}. Suggested: ${show(w.ok)} or later, ${w.earliest ? '' : 'which is '}${about([w.earliest, w.earliest])}.`;
-  if (w.kind === 'frost') return `Frost is still possible until ${show(state.frostSafe)}, your safe last frost. Be ready to protect them.`;
+  if (w.kind === 'frost') return `Frost is still possible until ${show(placeOf(p).frostSafe)}, ${manyPlaces() ? `the safe last frost at ${placeName(placeOf(p))}` : 'your safe last frost'}. Be ready to protect them.`;
   return 'No hardening off is planned.';
 }
 const link = ([name, href]) => h('a', { href, target: '_blank', rel: 'noopener' }, name);
 const johnnys = (crop) => (crop.byGuide ? GUIDES[crop.id].slice(1).find(([, url]) => url.includes('johnnyseeds')) : SOURCES.calculator);
 
 function renderWarnings(crop, v) {
-  const all = calc.orderNotes(v).length ? [] : calc.warnings(crop, v, state);
+  const all = calc.orderNotes(v).length ? [] : calc.warnings(crop, v, placeOf(v));
   for (const at of ['transplant', 'start', 'outside', 'harden']) {
     const el = $('warn-' + at);
     const mine = all.filter((w) => w.at === at);
@@ -756,10 +796,10 @@ function refresh() {
     document.querySelector(`[data-add="${k}"]`).hidden = !!on[k];
   }
 
-  const set = calc.setOutRange(crop, state.frostAvg);
+  const set = calc.setOutRange(crop, placeOf(v).frostAvg);
   if (!crop?.setOut) hint('hint-transplant', crop?.outNote || '', 'transplant');
   else if (set) hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}: ${span(...set)}.`, 'transplant', set);
-  else hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}. Add your frost date in Setup to see dates.`, 'transplant');
+  else hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}. Add ${manyPlaces() ? `the frost date for ${placeName(placeOf(v))}` : 'your frost date'} in Setup to see dates.`, 'transplant');
 
   const range = calc.startRange(crop, v.transplant);
   if (range) hint('hint-start', `Johnny’s suggests ${weeksText(crop.weeks)} before transplant: ${span(...range)}.${crop.startNote ? ` ${crop.startNote}` : ''}`, 'start', range);
@@ -813,7 +853,7 @@ function renderPreview(v, range) {
   const others = state.plantings.filter((p) => p.id !== editing?.id);
   const guess = !v.start && range ? { start: range[0], transplant: v.transplant } : null;
   const scale = scaleFor([...others, draft, ...(guess ? [guess] : [])]);
-  const { months, lines } = axis(scale);
+  const { months, lines } = axis(scale, placeOf(v));
   const track = bar(draft, scale);
   if (guess) track.prepend(scale.box(calc.toDay(guess.start), calc.toDay(guess.transplant), 'ghost'));
   const counted = v.start && ready(v.sizes);
@@ -911,6 +951,7 @@ function savePlanting() {
   if (editing?.done) saved.done = calc.keepDone({ ...v, done: editing.done });
   if (editing) state.plantings = state.plantings.map((p) => (p.id === saved.id ? saved : p));
   else state.plantings.push(saved);
+  state.lastPlace = saved.place;
   save();
   render();
   return saved;
@@ -939,7 +980,7 @@ async function closeEditor() {
 let picked = null; // ids ticked on the plan, or null when not choosing
 let edits = {};
 let undo = null;
-const noEdits = () => ({ days: 0, along: false, dates: {}, add: {}, remove: {}, seeds: null, notes: null });
+const noEdits = () => ({ days: 0, along: false, dates: {}, add: {}, remove: {}, place: null, seeds: null, notes: null });
 const BULK = {
   outside: ['Outside for good', 'From'],
   harden: ['Harden off', 'Begins'],
@@ -975,6 +1016,8 @@ function openBulk() {
     set('b-move', 'Move every date',
       h('div', { className: 'moves' }, ...moves.map(([d, text]) => h('button', { type: 'button', className: 'btn', onclick: () => { edits.days += d; renderBulk(); } }, text))),
       hintFor('days')),
+    manyPlaces() ? set('b-place-set', 'Place', h('label', {}, 'Garden', h('select', { id: 'b-place', oninput: (e) => { edits.place = e.target.value || null; renderBulk(); } },
+      new Set(chosen().map(placeOf)).size > 1 ? h('option', { value: '' }, 'Leave as they are') : null, ...placeOptions())), h('div', { className: 'hint' }, 'Dates stay the same. Suggestions and frost warnings use this garden’s frost dates.')) : '',
     set('b-transplant-set', 'Transplant', date('transplant', 'Date'), hintFor('transplant'),
       h('label', { className: 'check' }, h('input', { id: 'b-along', type: 'checkbox', onchange: (e) => { edits.along = e.target.checked; renderBulk(); } }), 'Move their other dates with it')),
     ...Object.entries(BULK).flatMap(([k, [title, label]]) => {
@@ -992,6 +1035,7 @@ function openBulk() {
       h('label', {}, 'New note', h('textarea', { id: 'b-notes', rows: 3, value: calc.NOTE, oninput: readNotes })),
       h('div', { className: 'chips' }, h('button', { type: 'button', className: 'chip', onclick: () => { const el = $('b-notes'); el.setRangeText(calc.NOTE, el.selectionStart, el.selectionEnd, 'end'); readNotes(); } }, 'Insert current note')),
       hintFor('notes')));
+  if (manyPlaces()) $('b-place').value = new Set(chosen().map(placeOf)).size > 1 ? '' : placeOf(chosen()[0]).id;
   $('bulk').showModal();
   renderBulk();
   $('bulk-body').scrollTop = 0;
@@ -1016,11 +1060,10 @@ function renderBulk() {
   const others = state.plantings.filter((p) => !picked.has(p.id));
   const all = [...others, ...list];
   const scale = scaleFor(all);
-  const { months, lines } = axis(scale);
-  $('bulk-gantt').replaceChildren(h('div', { className: 'gantt' }, months, lines, ...list.map((p) => {
-    const problem = calc.orderNotes(p)[0] || calc.warnings(cropOf(p.crop), p, state).filter((w) => !w.quiet).map((w) => warnText(w, p))[0];
+  $('bulk-gantt').replaceChildren(gantt(list, scale, (p) => {
+    const problem = calc.orderNotes(p)[0] || calc.warnings(cropOf(p.crop), p, placeOf(p)).filter((w) => !w.quiet).map((w) => warnText(w, p))[0];
     return h('div', { className: 'draft' }, h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), bar(p, scale), problem ? h('small', {}, problem) : null);
-  })));
+  }).el);
   const ranges = calc.trayRanges(all);
   const mats = calc.trayRanges(all, calc.matSpans);
   const problems = [shortfall('heat mats', mats, calc.trayRanges(list, calc.matSpans), state.mats), shortfall('lights', ranges, calc.trayRanges(list), state.capacity)].filter(Boolean);
@@ -1097,57 +1140,94 @@ function openSetup() {
   $('name').value = state.name || '';
   $('capacity').value = state.capacity ?? '';
   $('mats').value = state.mats ?? '';
-  $('zip').value = state.zip || '';
-  $('frost-avg').value = state.frostAvg;
-  $('frost-safe').value = state.frostSafe;
   $('backup-note').textContent = '';
   $('c-error').textContent = '';
   renderContainers();
-  lookUpFrost();
+  renderPlaces();
+}
+
+// One set of frost fields per place. The name and Remove only show once there is more than one.
+function renderPlaces() { $('places').replaceChildren(...state.places.map(placeFields)); }
+function placeFields(place, i) {
+  const id = (x) => (i ? `${x}-${i + 1}` : x);
+  const many = manyPlaces();
+  const legend = h('legend', {}, many ? placeName(place) : 'Spring frost');
+  const found = h('div', { className: 'frost-found', id: id('frost-found'), role: 'status' });
+  const field = (key, name, props) => h('input', { id: id(name), value: place[key], ...props });
+  const mark = () => { for (const el of found.querySelectorAll('.station')) el.setAttribute('aria-pressed', el.isChosen()); };
+  const typed = (key) => (e) => { place[key] = e.target.value; save(); render(); mark(); };
+  const avg = field('frostAvg', 'frost-avg', { type: 'date', oninput: typed('frostAvg') });
+  const safe = field('frostSafe', 'frost-safe', { type: 'date', oninput: typed('frostSafe') });
+  const choose = (a, b) => { place.frostAvg = avg.value = a; place.frostSafe = safe.value = b; save(); render(); mark(); };
+  const look = () => lookUpFrost(place, found, choose, mark);
+  const zip = field('zip', 'zip', { type: 'text', inputMode: 'numeric', autocomplete: many ? 'off' : 'postal-code', maxLength: 5, placeholder: 'Optional',
+    oninput: (e) => { place.zip = e.target.value = e.target.value.replace(/\D/g, ''); save(); look(); } });
+  look();
+  return h('fieldset', {}, legend,
+    many ? h('button', { type: 'button', className: 'btn quiet remove', onclick: () => removePlace(place) }, 'Remove', h('span', { className: 'sr' }, ` ${placeName(place)}`)) : null,
+    many ? h('label', {}, 'Garden name', field('name', 'place-name', { type: 'text', autocomplete: 'off', placeholder: `Place ${i + 1}`, oninput: (e) => { place.name = e.target.value; legend.textContent = placeName(place); save(); render(); } })) : null,
+    h('label', {}, 'ZIP code, to look up dates', zip), found,
+    h('label', {}, 'Average last frost', avg), h('label', {}, 'Safe last frost', safe));
+}
+function addPlace() {
+  state.places.push({ ...PLACE, id: newId() });
+  save();
+  render();
+  renderPlaces();
+  // The first place has no name until there is a second one.
+  const el = $(state.places[0].name ? `place-name-${state.places.length}` : 'place-name');
+  el.focus({ preventScroll: true });
+  el.closest('fieldset').scrollIntoView({ block: 'start' });
+}
+async function removePlace(place) {
+  const others = state.places.filter((x) => x !== place);
+  const n = state.plantings.filter((p) => placeOf(p) === place).length;
+  const what = `${n} ${n === 1 ? 'planting' : 'plantings'}`;
+  const to = h('select', { id: 'move-to' }, ...others.map((x) => h('option', { value: x.id }, placeName(x))));
+  const pick = n && others.length > 1;
+  const text = !n ? `Remove ${placeName(place)} and its frost dates?`
+    : pick ? `Remove ${placeName(place)}? Its ${what} will move to another garden, with the same dates.`
+      : `Remove ${placeName(place)}? Its ${what} will move to ${placeName(others[0])}, with the same dates.`;
+  if (!await ask(text, 'Remove', 'Keep it', pick ? h('label', {}, 'Move them to', to) : '')) return;
+  state.plantings = state.plantings.map((p) => (placeOf(p) === place ? { ...p, place: to.value } : p));
+  state.places = others;
+  save();
+  render();
+  renderPlaces();
 }
 
 // Frost dates come from this site's own files, one per first two digits. The full ZIP code is never sent.
-let lookup = 0;
-async function lookUpFrost() {
-  const zip = $('zip').value;
-  const mine = ++lookup; // ignore a slow answer to an earlier ZIP code
-  const tell = (...x) => $('frost-found').replaceChildren(...x);
+async function lookUpFrost(place, el, choose, mark) {
+  const { zip } = place;
+  const tell = (...x) => el.replaceChildren(...x);
   const note = (text) => h('p', { className: 'hint' }, text);
-  if (!/^\d{5}$/.test(zip)) return tell();
+  if (!/^\d{5}$/.test(zip)) { tell(); return; }
   let found;
   try {
     const res = await fetch(new URL(`./frost/${zip.slice(0, 2)}.json`, import.meta.url));
     if (!res.ok && res.status !== 404) throw new Error(res.status);
     found = res.ok ? calc.stationsFor(await res.json(), zip) : null;
   } catch {
-    if (mine === lookup) tell(note('Frost dates could not be loaded. Check your connection and enter the ZIP code again.'));
+    if (place.zip === zip) tell(note('Frost dates could not be loaded. Check your connection and enter the ZIP code again.'));
     return;
   }
-  if (mine !== lookup) return;
-  if (!found) return tell(note(`${zip} is not in the list. If it is only for PO boxes, try the ZIP code of a nearby street address.`));
-  if (!found.length) return tell(note(`No weather station within 50 miles of ${zip} has frost dates. Frost may be rare there. You can still type your own dates.`));
-  const season = calc.frostSeason(calc.toISO(today()), state.frostAvg, state.plantings.map((p) => p.transplant));
+  if (place.zip !== zip) return; // a slow answer to an earlier ZIP code
+  if (!found) { tell(note(`${zip} is not in the list. If it is only for PO boxes, try the ZIP code of a nearby street address.`)); return; }
+  if (!found.length) { tell(note(`No weather station within 50 miles of ${zip} has frost dates. Frost may be rare there. You can still type your own dates.`)); return; }
+  const season = calc.frostSeason(calc.toISO(today()), place.frostAvg, state.plantings.map((p) => p.transplant));
   const buttons = found.map((s) => {
     const avg = calc.frostDate(s.avg, season);
     const safe = calc.frostDate(s.safe, season);
-    const el = h('button', { type: 'button', className: 'station' },
+    const button = h('button', { type: 'button', className: 'station', onclick: () => choose(avg, safe) },
       h('b', {}, s.name),
       h('span', {}, `${s.miles < 1 ? 'Under 1 mile' : s.miles === 1 ? '1 mile' : `${s.miles} miles`} away${s.feet == null ? '' : `, ${s.feet.toLocaleString('en-US')} ft elevation`}`),
       h('span', {}, `Average ${show(avg)}, safe ${show(safe)}`));
-    el.isChosen = () => state.frostAvg === avg && state.frostSafe === safe;
-    el.onclick = () => {
-      state.frostAvg = $('frost-avg').value = avg;
-      state.frostSafe = $('frost-safe').value = safe;
-      save(); render(); markStation();
-    };
-    return el;
+    button.isChosen = () => place.frostAvg === avg && place.frostSafe === safe;
+    return button;
   });
   tell(note('Tap the station most like your garden. Elevation matters as well as distance.'), ...buttons,
     h('p', { className: 'hint' }, 'From ', link(SOURCES.noaa), ', 1991–2020. Your own garden may differ.'));
-  markStation();
-}
-function markStation() {
-  for (const el of document.querySelectorAll('.station')) el.setAttribute('aria-pressed', el.isChosen());
+  mark();
 }
 function renderContainers() {
   $('custom-list').replaceChildren(...state.containers.map((c) => h('li', {},
@@ -1286,16 +1366,14 @@ for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.c
 $('name').oninput = (e) => { state.name = e.target.value; save(); render(); };
 $('capacity').oninput = (e) => { state.capacity = amount(e.target); save(); render(); };
 $('mats').oninput = (e) => { state.mats = amount(e.target); save(); render(); };
-$('zip').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.zip = e.target.value; save(); lookUpFrost(); };
-$('frost-avg').oninput = (e) => { state.frostAvg = e.target.value; save(); render(); markStation(); };
-$('frost-safe').oninput = (e) => { state.frostSafe = e.target.value; save(); render(); markStation(); };
+$('add-place').onclick = addPlace;
 $('container-form').addEventListener('submit', addContainer);
 $('export').onclick = exportPlan;
 $('import').onclick = () => $('file').click();
 $('file').onchange = importPlan;
 addEventListener('resize', fitNumbers);
 // Another tab changed the plan: show that version instead of overwriting it later.
-addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); if (page === 'todo') renderTodo(); } });
+addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); if (page === 'todo') renderTodo(); if (page === 'setup') openSetup(); } });
 navigator.storage?.persist?.().catch(() => {});
 render();
 route();

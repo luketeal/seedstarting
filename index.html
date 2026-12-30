@@ -60,14 +60,12 @@
     <label>Plan name<input id="name" type="text" autocomplete="off" placeholder="Seed starting"></label>
     <label class="inline">Trays that fit under your lights<input id="capacity" type="number" inputmode="decimal" min="0" step="1"></label>
     <label class="inline">Trays that fit on your heat mats<input id="mats" type="number" inputmode="decimal" min="0" step="1"></label>
-    <fieldset>
-      <legend>Spring frost</legend>
-      <label>ZIP code, to look up dates<input id="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="Optional"></label>
-      <div id="frost-found" role="status"></div>
-      <label>Average last frost<input id="frost-avg" type="date"></label>
-      <label>Safe last frost<input id="frost-safe" type="date"></label>
-      <p class="hint">Average: half of years have a later frost. Safe: about 1 year in 10 does.</p>
-    </fieldset>
+    <div id="places"></div>
+    <p class="hint">Average: half of years have a later frost. Safe: about 1 year in 10 does.</p>
+    <div>
+      <button type="button" class="btn" id="add-place">Add a place</button>
+      <p class="hint">For a second garden with its own frost dates. Lights and heat mats are shared.</p>
+    </div>
     <fieldset>
       <legend>Your containers</legend>
       <ul id="custom-list"></ul>
@@ -143,6 +141,7 @@
 
       <fieldset>
         <legend>Transplant</legend>
+        <label id="place-row" hidden>Place<select id="place"></select></label>
         <label>Date<input id="transplant" type="date"></label>
         <div class="hint" id="hint-transplant"></div>
         <div class="warns" id="warn-transplant" role="status"></div>
@@ -229,6 +228,7 @@
 
 <dialog id="ask" class="ask" aria-labelledby="ask-text">
   <p id="ask-text"></p>
+  <div id="ask-extra"></div>
   <div class="pair">
     <button type="button" class="btn" id="ask-no">Keep it</button>
     <button type="button" class="btn primary" id="ask-yes">Yes</button>

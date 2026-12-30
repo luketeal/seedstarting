@@ -4,9 +4,12 @@ Short notes so they aren't lost. In the order agreed so far, then the rest in no
 
 ## Next
 
-1. **To-do page.** A month calendar with the to-dos under it, short days highlighted, boxes to tick, and a printable version. Replaces the printed to-do list and "See dates".
-2. **Places.** Each garden has a name and its own frost dates. A planting picks a place, and its suggestions, warnings and frost lines use that place's dates. Lights and heat mats are shared, so tray counts don't change. With one place, nothing looks different.
-3. **Help me fit it.** For a shortage, suggest changes that would close it, such as starting a planting a week earlier. Goes under the shortage summary on the To-do page. Never changes the plan by itself.
+1. **Help me fit it.** For a shortage, suggest changes that would close it, such as starting a planting a week earlier. Goes under the shortage summary on the To-do page. Never changes the plan by itself.
+
+## Done
+
+- **To-do page**, on screen and printed.
+- **Places**, for gardens with different frost dates.
 
 ## Later
 

@@ -15,6 +15,7 @@ Static site on GitHub Pages. No accounts. Data is saved in the browser, with exp
 | Plan name | Optional. Used as the title on screen and on paper, and in the backup file name |
 | Trays that fit under lights | One number |
 | Trays that fit on heat mats | One number. Mats sit under the lights |
+| Places | One or more gardens, each with a name, ZIP code and frost dates |
 | ZIP code | Optional. Used to look up frost dates |
 | Average last frost | From lookup or typed in. 50% chance of a later 32°F freeze |
 | Safe last frost | From lookup or typed in. 10% chance of a later 32°F freeze |
@@ -161,7 +162,7 @@ Trays     1  2          3      4!   2
 ● start   ◆ pot up   ▒ harden off   ░ outside for good   ★ transplant   ! over capacity
 ```
 
-- Two green lines mark spring frost: dashed for the average last frost, solid for the safe one (10% chance of a later frost). Each shows only when it falls within the chart, and is named with its date in the legend. The patterns keep them apart in black and white.
+- Two green lines mark spring frost, for each place: dashed for the average last frost, solid for the safe one (10% chance of a later frost). Each shows only when it falls within the chart, and is named with its date in the legend. The patterns keep them apart in black and white.
 - The tray row is numbers, not a separate chart.
 - Tap a bar to edit the planting.
 - Tap a tray count to see which plantings are using that space, and step to the dates before and after.
@@ -173,6 +174,16 @@ Trays     1  2          3      4!   2
 - It opens on the current month, or the first with a job if the season hasn't begun.
 - Jobs have a box to tick. Ticking changes no dates. Jobs past their date and not ticked are also listed at the top as overdue.
 - Ticks are saved on the planting by stage (`done`). Removing a stage forgets its tick, and copies start with none.
+
+**Places**: gardens with their own frost dates. Lights and heat mats are shared.
+
+- Setup always has at least one place. With one, it is not named anywhere and there is nothing to choose.
+- With more, each has a name, ZIP lookup and frost dates, and each planting has a Place. New plantings start with the place of the last one saved.
+- Suggestions, warnings and frost lines use the planting's own place. Changing the place moves no dates.
+- The chart, on screen and printed, is grouped by place in Setup's order, by start date within each. Each group has its own frost lines.
+- To-dos stay in date order and name the place. Frost dates are listed for places that have plantings.
+- Plants and seeds adds up both places.
+- Removing a place moves its plantings to another one, which is asked for if there is a choice.
 
 **Print**: opens a preview with a checkbox each for the Gantt chart, the to-do calendar, plants and seeds, and notes. Any mix can be printed, each starting on its own page except notes, which follow the last one. Notes are on by default, can print alone, and the checkbox shows only when a planting has notes.
 

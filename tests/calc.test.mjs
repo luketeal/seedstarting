@@ -287,3 +287,9 @@ test('ticks are kept through edits, but not for a removed stage', () => {
   assert.deepEqual(c.bulkEdit(p, { remove: { harden: true, potUp: true } }).done, { start: true });
   assert.deepEqual(c.keepDone({}), {});
 });
+
+test('Edit several can change the place without moving dates', () => {
+  const p = { ...tomatoes, place: 'a' };
+  assert.deepEqual(c.bulkEdit(p, { place: 'b' }), { ...c.bulkEdit(p, {}), place: 'b' });
+  assert.equal(c.bulkEdit(p, {}).place, 'a');
+});
