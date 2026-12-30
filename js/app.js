@@ -789,7 +789,7 @@ function suggestStage(k, p) {
   if (k === 'mat') return calc.matRange(cropOf(p.crop), p.start)?.[1] || null;
   return (k === 'harden' ? calc.hardenSuggestion : calc.outsideSuggestion)(p.transplant);
 }
-function showBar(id) { for (const x of ['bar', 'pick-bar', 'undo-bar']) $(x).hidden = x !== id; }
+function showBar(id) { for (const x of ['bar', 'pick-bar', 'undo-bar']) $(x).hidden = x !== id; $('open-menu').hidden = id === 'pick-bar'; }
 function startPicking() { picked = new Set(); showBar('pick-bar'); render(); }
 function stopPicking() { picked = null; showBar('bar'); render(); }
 function togglePick(id) { if (!picked.delete(id)) picked.add(id); render(); $('plan').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
