@@ -177,7 +177,7 @@ Trays     1  2          3      4!   2
 **Print**: opens a preview with a checkbox each for the Gantt chart and the to-do calendar. Either or both can be printed, each starting on its own page.
 
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
-- To-do calendar: one page per month with something in it, the calendar on top and that month's jobs below with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Calendar days show counts such as "Start 9". Short days have a thick border and "!", for black and white printers. Shortages and both frost dates are listed.
+- To-do calendar: one page per month with something in it, the calendar on top and that month's jobs below with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Calendar days show counts such as "Start 9". Short days have a thick border and "!", for black and white printers. The first and last weeks are filled out with gray days from the months either side, with their counts but not their jobs. Shortages and both frost dates are listed.
 
 **Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), To-do, Plants and seeds, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
 
