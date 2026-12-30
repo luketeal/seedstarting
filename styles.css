@@ -96,6 +96,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .strip .track { height: 1.875rem; }
 .strip .track + .cap { margin-top: .375rem; }
 .strip .seg { display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-right-width: 0; font-weight: 700; font-size: .9375rem; font-variant-numeric: tabular-nums; overflow: hidden; }
+.strip .seg.small { font-size: .75rem; }
 .strip .seg.over { background: var(--over); border-color: var(--over) var(--ground); color: var(--surface); }
 .strip .seg.none { background: none; border-color: transparent; }
 
