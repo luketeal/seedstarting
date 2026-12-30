@@ -225,6 +225,9 @@ function legend(plants, frost, now) {
     now ? item('today', 'Today') : null);
 }
 
+// What's short is the space, not the trays.
+const needs = (what, n) => `Need ${what} for ${num(n)} more ${n > 1 ? 'trays' : 'tray'}`;
+
 function renderSummary(plants, ranges, mats) {
   const el = $('summary');
   el.replaceChildren();
@@ -233,8 +236,8 @@ function renderSummary(plants, ranges, mats) {
     const at = ranges.filter((r) => r.total === peak);
     const bad = ranges.filter((r) => over(r.total));
     if (bad.length) {
-      el.append(h('p', { className: 'peak over' }, `Short by ${trayText(peak - state.capacity)}, ${span(at[0].from, at[0].to)}`));
-      el.append(h('p', {}, `You need ${num(peak)} and have room for ${num(state.capacity)}.${bad.length > 1 ? ` ${bad.length} date ranges are over.` : ''}`));
+      el.append(h('p', { className: 'peak over' }, `${needs('lights', peak - state.capacity)}, ${span(at[0].from, at[0].to)}`));
+      el.append(h('p', {}, `You’ll have ${trayText(peak)} and lights for ${num(state.capacity)}.${bad.length > 1 ? ` ${bad.length} date ranges are over.` : ''}`));
     } else {
       el.append(h('p', { className: 'peak' }, `Up to ${trayText(peak)}, ${span(at[0].from, at[0].to)}`));
       if (state.capacity != null) el.append(h('p', {}, `It all fits under your lights, which hold ${trayText(state.capacity)}.`));
@@ -243,7 +246,8 @@ function renderSummary(plants, ranges, mats) {
   if (mats.length) {
     const { total, from, to } = worstOf(mats);
     const short = over(total, state.mats);
-    el.append(h('p', { className: short ? 'over' : '' }, `Heat mats: ${short ? `short by ${trayText(total - state.mats)}` : `up to ${trayText(total)}`}, ${span(from, to)}.`));
+    const text = short ? needs('heat mats', total - state.mats) : `Heat mats: up to ${trayText(total)}`;
+    el.append(h('p', { className: short ? 'over' : '' }, `${text}, ${span(from, to)}.`));
   }
   const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', !state.frostAvg && 'your last frost'].filter(Boolean);
   if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: () => go('setup') }, `Set ${new Intl.ListFormat('en').format(missing)}`));
@@ -341,9 +345,9 @@ function paperList(plants, ranges, mats) {
   })]));
   const add = (date, item) => days.set(date, [item, ...(days.get(date) || [])]);
   const flag = (name, all, room) => all.filter((r) => over(r.total, room)).forEach((r) => add(calc.toISO(r.from),
-    h('li', { className: 'bad' }, `${name} short by ${trayText(r.total - room)}, ${span(r.from, r.to)}`)));
-  flag('Lights', ranges, state.capacity);
-  flag('Heat mats', mats, state.mats);
+    h('li', { className: 'bad' }, `${needs(name, r.total - room)}, ${span(r.from, r.to)}`)));
+  flag('lights', ranges, state.capacity);
+  flag('heat mats', mats, state.mats);
   if (state.frostAvg) add(state.frostAvg, h('li', { className: 'mark' }, 'Average last frost'));
   const long = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return h('section', {},
@@ -639,7 +643,7 @@ function refresh() {
 // The worst shortage on dates the plantings being edited are part of.
 function shortfall(name, all, own, room) {
   const r = own.length && worstOf(all.filter((x) => over(x.total, room) && x.to >= own[0].from && x.from <= own.at(-1).to));
-  return r ? `${name}: ${num(r.total - room)} over your ${trayText(room)}, ${span(r.from, r.to)}` : null;
+  return r ? `${needs(name, r.total - room)}, ${span(r.from, r.to)}` : null;
 }
 
 // The planting being edited, drawn against the rest of the plan as dates are filled in.
@@ -660,7 +664,7 @@ function renderPreview(v, range) {
   const mine = counted ? calc.trayRanges([draft]) : [];
   const mats = calc.trayRanges(counted ? [...others, draft] : others, calc.matSpans);
   const myMats = counted ? calc.trayRanges([draft], calc.matSpans) : [];
-  const problems = [shortfall('Heat mats', mats, myMats, state.mats), shortfall('Lights', ranges, mine, state.capacity)].filter(Boolean);
+  const problems = [shortfall('heat mats', mats, myMats, state.mats), shortfall('lights', ranges, mine, state.capacity)].filter(Boolean);
   let text = 'Trays under lights for your whole plan';
   if (notes.length) text = notes[0];
   else if (!v.start) text = guess ? 'Dashed: the suggested start. Set a start date.' : 'Set a start date.';
@@ -860,7 +864,7 @@ function renderBulk() {
   })));
   const ranges = calc.trayRanges(all);
   const mats = calc.trayRanges(all, calc.matSpans);
-  const problems = [shortfall('Heat mats', mats, calc.trayRanges(list, calc.matSpans), state.mats), shortfall('Lights', ranges, calc.trayRanges(list), state.capacity)].filter(Boolean);
+  const problems = [shortfall('heat mats', mats, calc.trayRanges(list, calc.matSpans), state.mats), shortfall('lights', ranges, calc.trayRanges(list), state.capacity)].filter(Boolean);
   $('bulk-strip').replaceChildren(
     h('div', { className: 'strip' },
       ...(list.some((p) => p.mat) ? [h('span', { className: 'cap' }, 'Heat mats'), stripTrack(mats, scale, state.mats), h('span', { className: 'cap' }, 'Lights')] : []),
