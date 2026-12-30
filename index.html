@@ -132,6 +132,10 @@
     <div class="preview" id="preview"></div>
     <div class="sheet-body">
       <p class="copied" id="copied" role="status"></p>
+      <div class="how" role="radiogroup" aria-label="How to start it">
+        <label><input type="radio" name="how" id="how-trays" checked>Start in trays</label>
+        <label><input type="radio" name="how" id="how-sow">Sow in the garden</label>
+      </div>
       <div class="pair">
         <label>Crop<select id="crop"></select></label>
         <label>Variety <input id="variety" type="text" autocomplete="off" placeholder="Optional"></label>
@@ -140,13 +144,15 @@
       <details id="guides"><summary></summary><div id="guides-body"></div></details>
 
       <fieldset>
-        <legend>Transplant</legend>
+        <legend id="when-title">Transplant</legend>
         <label id="place-row" hidden>Garden<select id="place"></select></label>
         <label>Date<input id="transplant" type="date"></label>
         <div class="hint" id="hint-transplant"></div>
         <div class="warns" id="warn-transplant" role="status"></div>
+        <label id="sow-seeds-row" hidden>Seeds<input id="sow-seeds" type="number" inputmode="numeric" min="1" step="1" placeholder="Optional"></label>
       </fieldset>
 
+      <div class="for-trays">
       <button type="button" class="slot" data-add="outside"><span>Outside for good</span></button>
       <fieldset id="outside-set" hidden>
         <legend>Outside for good</legend>
@@ -191,6 +197,7 @@
         <label>Seeds per cell<input id="seeds-per" type="number" inputmode="numeric" min="1" step="1"></label>
         <div class="hint" id="hint-seeds"></div>
       </fieldset>
+      </div>
 
       <label>Notes<textarea id="notes" rows="3" placeholder="Optional"></textarea></label>
       <button type="button" class="btn danger" id="delete" hidden>Delete planting</button>
