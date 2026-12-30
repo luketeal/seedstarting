@@ -145,6 +145,15 @@ summary::-webkit-details-marker { display: none; }
 details[open] summary::before { content: "−"; }
 #guides { margin-block: -.5rem; font-size: .9375rem; }
 #guides h3 { font-size: .9375rem; margin: .75rem 0 0; }
+#frost-found:empty { display: none; }
+#frost-found { display: grid; gap: .5rem; }
+#frost-found p { margin: 0; }
+.station { font: inherit; text-align: left; padding: .625rem .875rem; border: 1px dashed var(--accent); border-radius: .75rem; background: none; color: inherit; cursor: pointer; }
+.station b, .station span { display: block; }
+.station b { color: var(--accent); font-weight: 600; }
+.station span { font-size: .9375rem; }
+.station[aria-pressed=true] { border: 2px solid var(--accent); padding: calc(.625rem - 1px) calc(.875rem - 1px); }
+.station[aria-pressed=true] b::after { content: " ✓"; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
 .chip { font: inherit; font-size: .9375rem; font-weight: 600; min-height: 2.75rem; padding: .25rem .875rem; border: 1px dashed var(--accent); border-radius: 2rem; background: none; color: var(--accent); cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--accent); border-style: solid; color: var(--on-accent); }

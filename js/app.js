@@ -733,12 +733,58 @@ function openSetup() {
   $('name').value = state.name || '';
   $('capacity').value = state.capacity ?? '';
   $('mats').value = state.mats ?? '';
+  $('zip').value = state.zip || '';
   $('frost-avg').value = state.frostAvg;
   $('frost-safe').value = state.frostSafe;
   $('backup-note').textContent = '';
   $('c-error').textContent = '';
   renderContainers();
   $('setup').showModal();
+  lookUpFrost();
+}
+
+// Frost dates come from this site's own files, one per first two digits. The full ZIP code is never sent.
+let lookup = 0;
+async function lookUpFrost() {
+  const zip = $('zip').value;
+  const mine = ++lookup; // ignore a slow answer to an earlier ZIP code
+  const tell = (...x) => $('frost-found').replaceChildren(...x);
+  const note = (text) => h('p', { className: 'hint' }, text);
+  if (!/^\d{5}$/.test(zip)) return tell();
+  let found;
+  try {
+    const res = await fetch(new URL(`./frost/${zip.slice(0, 2)}.json`, import.meta.url));
+    if (!res.ok && res.status !== 404) throw new Error(res.status);
+    found = res.ok ? calc.stationsFor(await res.json(), zip) : null;
+  } catch {
+    if (mine === lookup) tell(note('Frost dates could not be loaded. Check your connection and enter the ZIP code again.'));
+    return;
+  }
+  if (mine !== lookup) return;
+  if (!found) return tell(note(`${zip} is not in the list. If it is only for PO boxes, try the ZIP code of a nearby street address.`));
+  if (!found.length) return tell(note(`No weather station within 50 miles of ${zip} has frost dates. Frost may be rare there. You can still type your own dates.`));
+  const season = calc.frostSeason(calc.toISO(today()), state.frostAvg, state.plantings.map((p) => p.transplant));
+  const buttons = found.map((s) => {
+    const avg = calc.frostDate(s.avg, season);
+    const safe = calc.frostDate(s.safe, season);
+    const el = h('button', { type: 'button', className: 'station' },
+      h('b', {}, s.name),
+      h('span', {}, `${s.miles < 1 ? 'Under 1 mile' : s.miles === 1 ? '1 mile' : `${s.miles} miles`} away${s.feet == null ? '' : `, ${s.feet.toLocaleString('en-US')} ft elevation`}`),
+      h('span', {}, `Average ${show(avg)}, safe ${show(safe)}`));
+    el.isChosen = () => state.frostAvg === avg && state.frostSafe === safe;
+    el.onclick = () => {
+      state.frostAvg = $('frost-avg').value = avg;
+      state.frostSafe = $('frost-safe').value = safe;
+      save(); render(); markStation();
+    };
+    return el;
+  });
+  tell(note('Tap the station most like your garden. Elevation matters as well as distance.'), ...buttons,
+    h('p', { className: 'hint' }, 'From ', link(SOURCES.noaa), ', 1991–2020. Your own garden may differ.'));
+  markStation();
+}
+function markStation() {
+  for (const el of document.querySelectorAll('.station')) el.setAttribute('aria-pressed', el.isChosen());
 }
 function renderContainers() {
   $('custom-list').replaceChildren(...state.containers.map((c) => h('li', {},
@@ -836,8 +882,9 @@ for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.c
 $('name').oninput = (e) => { state.name = e.target.value; save(); render(); };
 $('capacity').oninput = (e) => { state.capacity = amount(e.target); save(); render(); };
 $('mats').oninput = (e) => { state.mats = amount(e.target); save(); render(); };
-$('frost-avg').oninput = (e) => { state.frostAvg = e.target.value; save(); render(); };
-$('frost-safe').oninput = (e) => { state.frostSafe = e.target.value; save(); render(); };
+$('zip').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.zip = e.target.value; save(); lookUpFrost(); };
+$('frost-avg').oninput = (e) => { state.frostAvg = e.target.value; save(); render(); markStation(); };
+$('frost-safe').oninput = (e) => { state.frostSafe = e.target.value; save(); render(); markStation(); };
 $('container-form').addEventListener('submit', addContainer);
 $('export').onclick = exportPlan;
 $('import').onclick = () => $('file').click();

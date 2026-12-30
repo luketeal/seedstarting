@@ -141,6 +141,8 @@
     <label class="inline">Trays that fit on your heat mats<input id="mats" type="number" inputmode="decimal" min="0" step="1"></label>
     <fieldset>
       <legend>Spring frost</legend>
+      <label>ZIP code, to look up dates<input id="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="Optional"></label>
+      <div id="frost-found" role="status"></div>
       <label>Average last frost<input id="frost-avg" type="date"></label>
       <label>Safe last frost<input id="frost-safe" type="date"></label>
       <p class="hint">Average: half of years have a later frost. Safe: about 1 year in 10 does.</p>

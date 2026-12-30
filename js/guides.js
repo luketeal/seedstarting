@@ -1,6 +1,7 @@
 // Links shown while planning. Every link returned a page when it was added.
 export const SOURCES = {
   calculator: ['Johnny’s calculator', 'https://www.johnnyseeds.com/growers-library/seed-planting-schedule-calculator.html'],
+  noaa: ['NOAA climate normals', 'https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals'],
   unhWhen: ['UNH: When to Plant', 'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet'],
   unhSeed: ['UNH: Starting Plants from Seed', 'https://extension.unh.edu/resource/starting-plants-seed-fact-sheet'],
   umaineSeeds: ['UMaine: Starting Seeds at Home', 'https://extension.umaine.edu/publications/2751e/'],
