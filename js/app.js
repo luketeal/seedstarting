@@ -3,7 +3,7 @@ import * as calc from './calc.js';
 
 const KEY = 'seedstarting.v2';
 const $ = (id) => document.getElementById(id);
-const blank = () => ({ version: 2, capacity: null, mats: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
+const blank = () => ({ version: 2, name: '', capacity: null, mats: null, frostAvg: '', frostSafe: '', containers: [], plantings: [] });
 
 // ---------- Storage ----------
 let canSave = true;
@@ -24,10 +24,11 @@ const okSizes = (list) => Array.isArray(list) && list.length > 0 && list.every((
 function readPlan(text) {
   const d = JSON.parse(text);
   if (d?.version !== 2 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
-  const ok = (p) => p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
+  const isText = (v) => v == null || typeof v === 'string';
+  const ok = (p) => isText(p.notes) && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
     && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
     && (!p.mat || isDate(p.mat)) && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
-  if (!d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
+  if (!isText(d.name) || !d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
   return { ...blank(), ...d };
 }
 function save() {
@@ -58,6 +59,7 @@ const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 const cropOf = (id) => CROPS.find((c) => c.id === id) || null;
 const nameOf = (p) => (p.crop === 'other' ? p.cropName : cropOf(p.crop)?.name || p.crop);
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
+const planName = () => (state.name || '').trim();
 const over = (total, room = state.capacity) => room != null && total > room;
 const usesMats = (plants) => plants.some((p) => p.mat);
 const worstOf = (ranges) => ranges.reduce((a, r) => (!a || r.total > a.total ? r : a), null);
@@ -148,6 +150,8 @@ const inOrder = () => [...state.plantings].sort((a, b) => a.start.localeCompare(
 
 // ---------- Plan ----------
 function render() {
+  $('plan-name').textContent = planName() || 'Seed starting';
+  document.title = planName() || 'Seed Starting'; // also names a saved PDF
   const plants = inOrder();
   const ranges = calc.trayRanges(plants);
   const mats = calc.trayRanges(plants, calc.matSpans);
@@ -171,7 +175,8 @@ function render() {
         h('span', { className: 'when' }, `${show(p.start)} to ${show(p.transplant)}`)),
       stages.length ? h('span', { className: 'sr' }, stages.join(', ')) : null,
       bar(p, scale),
-      notes.length ? h('span', { className: 'note' }, notes[0]) : null);
+      notes.length ? h('span', { className: 'note' }, notes[0]) : null,
+      p.notes ? h('span', { className: 'memo' }, p.notes) : null);
   });
 
   const cap = (text, room) => text + (room == null ? '' : `, room for ${num(room)}`);
@@ -253,6 +258,12 @@ const JOBS = {
   transplant: () => ['Transplant ', ''],
 };
 
+const paperTitle = (kind) => h('h2', {}, planName() ? `${planName()}: ${kind}` : `Seed starting ${kind}`);
+function paperNotes(plants) {
+  const noted = plants.filter((p) => p.notes);
+  return noted.length ? h('div', { className: 'notes' }, h('h3', {}, 'Notes'),
+    h('ul', {}, ...noted.map((p) => h('li', {}, h('b', {}, fullName(p)), `: ${p.notes}`)))) : null;
+}
 function paperFacts() {
   const facts = [
     state.capacity != null && `Lights hold ${trayText(state.capacity)}`,
@@ -272,7 +283,7 @@ function paperChart(plants, ranges, mats) {
   const counts = (title, all, room) => [h('h3', {}, title), h('ul', { className: 'counts' }, ...all.map((r) => h('li', { className: over(r.total, room) ? 'bad' : '' },
     h('span', {}, span(r.from, r.to)), h('span', {}, num(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : '')))))];
   return h('section', {},
-    h('h2', {}, 'Seed starting chart'), paperFacts(),
+    paperTitle('chart'), paperFacts(),
     h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}), h('td', {}, months))),
       h('tbody', {},
@@ -298,7 +309,7 @@ function paperList(plants, ranges, mats) {
   if (state.frostAvg) add(state.frostAvg, h('li', { className: 'mark' }, 'Average last frost'));
   const long = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return h('section', {},
-    h('h2', {}, 'Seed starting to-do list'), paperFacts(),
+    paperTitle('to-do list'), paperFacts(),
     ...[...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, items]) => h('div', { className: 'day' },
       h('h3', {}, long.format(new Date(calc.toDay(date) * 864e5))), h('ul', {}, ...items))));
 }
@@ -311,8 +322,10 @@ function renderPaper() {
     $('print-chart').checked ? paperChart(plants, ranges, mats) : null,
     $('print-list').checked ? paperList(plants, ranges, mats) : null,
   ].filter(Boolean) : []);
-  $('paper').replaceChildren(...pages());
-  $('print-preview').replaceChildren(...pages());
+  // Notes are printed once, after the last section.
+  const withNotes = (list) => { const notes = paperNotes(plants); if (notes) list.at(-1)?.append(notes); return list; };
+  $('paper').replaceChildren(...withNotes(pages()));
+  $('print-preview').replaceChildren(...withNotes(pages()));
   $('print-now').disabled = !$('paper').children.length;
   $('print-preview').hidden = $('print-now').disabled;
   fitNumbers();
@@ -421,6 +434,7 @@ function fill(p) {
   $('crop').value = p.crop;
   $('crop-name').value = p.cropName || '';
   $('variety').value = p.variety || '';
+  $('notes').value = p.notes || '';
   $('transplant').value = p.transplant || '';
   $('start').value = p.start || '';
   setRows('start', p.sizes);
@@ -438,6 +452,7 @@ function read() {
     crop: $('crop').value,
     cropName: $('crop').value === 'other' ? $('crop-name').value.trim() : '',
     variety: $('variety').value.trim(),
+    notes: $('notes').value.trim(),
     transplant: $('transplant').value,
     start: $('start').value,
     sizes: rows.start.map((x) => x.get()),
@@ -652,6 +667,7 @@ async function closeEditor() {
 
 // ---------- Setup ----------
 function openSetup() {
+  $('name').value = state.name || '';
   $('capacity').value = state.capacity ?? '';
   $('mats').value = state.mats ?? '';
   $('frost-avg').value = state.frostAvg;
@@ -679,7 +695,8 @@ function addContainer(e) {
   renderContainers();
 }
 async function exportPlan() {
-  const name = `seed-starting-${calc.toISO(today())}.json`;
+  const slug = planName().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+  const name = `${slug || 'seed-starting'}-${calc.toISO(today())}.json`;
   const data = JSON.stringify(state, null, 2);
   if (window.claude?.use) {
     // Hosted on claude.ai, which only allows its own save.
@@ -751,6 +768,7 @@ $('delete').onclick = async () => {
   render();
 };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+$('name').oninput = (e) => { state.name = e.target.value; save(); render(); };
 $('capacity').oninput = (e) => { state.capacity = amount(e.target); save(); render(); };
 $('mats').oninput = (e) => { state.mats = amount(e.target); save(); render(); };
 $('frost-avg').oninput = (e) => { state.frostAvg = e.target.value; save(); render(); };

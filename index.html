@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-  <h1>Seed starting</h1>
+  <h1 id="plan-name">Seed starting</h1>
   <p id="banner" role="alert" hidden></p>
   <section id="summary" aria-live="polite"></section>
   <section id="plan" aria-label="Planting plan"></section>
@@ -91,6 +91,7 @@
         <button type="button" class="btn" data-add="harden">Add harden off</button>
         <button type="button" class="btn" data-add="outside">Add outside for good</button>
       </div>
+      <label>Notes<textarea id="notes" rows="3" placeholder="Optional"></textarea></label>
       <button type="button" class="btn danger" id="delete" hidden>Delete planting</button>
     </div>
     <footer class="sheet-foot">
@@ -130,6 +131,7 @@
     <button type="button" class="btn quiet" data-close>Done</button>
   </header>
   <div class="sheet-body">
+    <label>Plan name<input id="name" type="text" autocomplete="off" placeholder="Seed starting"></label>
     <label class="inline">Trays that fit under your lights<input id="capacity" type="number" inputmode="decimal" min="0" step="1"></label>
     <label class="inline">Trays that fit on your heat mats<input id="mats" type="number" inputmode="decimal" min="0" step="1"></label>
     <fieldset>

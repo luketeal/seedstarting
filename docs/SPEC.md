@@ -12,6 +12,7 @@ Static site on GitHub Pages. No accounts. Data is saved in the browser, with exp
 
 | Field | Notes |
 |---|---|
+| Plan name | Optional. Used as the title on screen and on paper, and in the backup file name |
 | Trays that fit under lights | One number |
 | Trays that fit on heat mats | One number. Mats sit under the lights |
 | ZIP code | Optional. Used to look up frost dates |
@@ -162,7 +163,7 @@ Trays     1  2          3      4!   2
 
 ### 2. Add/edit planting
 
-Dates (date pickers), tray sizes, optional stages. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
+Dates (date pickers), tray sizes, optional stages, and notes. Two lines of the notes show under the bar on the plan, and all of them print once after the last section. Tapping a suggested date fills it in without opening the date picker. A preview of the planting's bar and the whole plan's tray counts stays at the top and updates with every change. **Save and copy** saves the planting and opens a new one with everything the same except a blank variety. Includes the plant info panel below.
 
 ### 3. Setup
 
