@@ -68,10 +68,10 @@ const cropOf = (id) => CROPS.find((c) => c.id === id) || null;
 const shortName = (crop) => crop?.name.replace(/ \(.*\)$/, '');
 const nameOf = (p) => (p.crop === 'other' ? p.cropName : shortName(cropOf(p.crop)) || p.crop);
 const fullName = (p) => nameOf(p) + (p.variety ? `, ${p.variety}` : '');
-// Places are the gardens, each with its own frost dates. With only one, the app doesn't mention them.
+// Places are what the app calls gardens, each with its own frost dates. With only one, the app doesn't mention them.
 const manyPlaces = () => state.places.length > 1;
 const placeOf = (p) => state.places.find((x) => x.id === p.place) || state.places[0];
-const placeName = (x) => x.name.trim() || `Place ${state.places.indexOf(x) + 1}`;
+const placeName = (x) => x.name.trim() || `Garden ${state.places.indexOf(x) + 1}`;
 const nameAndPlace = (p) => fullName(p) + (manyPlaces() ? ` (${placeName(placeOf(p))})` : '');
 const usedPlaces = (plants) => (manyPlaces() ? state.places.filter((x) => plants.some((p) => placeOf(p) === x)) : state.places);
 const placeOptions = () => state.places.map((x) => h('option', { value: x.id }, placeName(x)));
@@ -1016,8 +1016,8 @@ function openBulk() {
     set('b-move', 'Move every date',
       h('div', { className: 'moves' }, ...moves.map(([d, text]) => h('button', { type: 'button', className: 'btn', onclick: () => { edits.days += d; renderBulk(); } }, text))),
       hintFor('days')),
-    manyPlaces() ? set('b-place-set', 'Place', h('label', {}, 'Garden', h('select', { id: 'b-place', oninput: (e) => { edits.place = e.target.value || null; renderBulk(); } },
-      new Set(chosen().map(placeOf)).size > 1 ? h('option', { value: '' }, 'Leave as they are') : null, ...placeOptions())), h('div', { className: 'hint' }, 'Dates stay the same. Suggestions and frost warnings use this garden’s frost dates.')) : '',
+    manyPlaces() ? set('b-place-set', 'Garden', h('select', { id: 'b-place', 'aria-label': 'Garden', oninput: (e) => { edits.place = e.target.value || null; renderBulk(); } },
+      new Set(chosen().map(placeOf)).size > 1 ? h('option', { value: '' }, 'Leave as they are') : null, ...placeOptions()), h('div', { className: 'hint' }, 'Dates stay the same. Suggestions and frost warnings use this garden’s frost dates.')) : '',
     set('b-transplant-set', 'Transplant', date('transplant', 'Date'), hintFor('transplant'),
       h('label', { className: 'check' }, h('input', { id: 'b-along', type: 'checkbox', onchange: (e) => { edits.along = e.target.checked; renderBulk(); } }), 'Move their other dates with it')),
     ...Object.entries(BULK).flatMap(([k, [title, label]]) => {
@@ -1165,7 +1165,7 @@ function placeFields(place, i) {
   look();
   return h('fieldset', {}, legend,
     many ? h('button', { type: 'button', className: 'btn quiet remove', onclick: () => removePlace(place) }, 'Remove', h('span', { className: 'sr' }, ` ${placeName(place)}`)) : null,
-    many ? h('label', {}, 'Garden name', field('name', 'place-name', { type: 'text', autocomplete: 'off', placeholder: `Place ${i + 1}`, oninput: (e) => { place.name = e.target.value; legend.textContent = placeName(place); save(); render(); } })) : null,
+    many ? h('label', {}, 'Garden name', field('name', 'place-name', { type: 'text', autocomplete: 'off', placeholder: `Garden ${i + 1}`, oninput: (e) => { place.name = e.target.value; legend.textContent = placeName(place); save(); render(); } })) : null,
     h('label', {}, 'ZIP code, to look up dates', zip), found,
     h('label', {}, 'Average last frost', avg), h('label', {}, 'Safe last frost', safe));
 }
