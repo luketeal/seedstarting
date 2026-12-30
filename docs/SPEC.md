@@ -426,6 +426,11 @@ Transplant is at the top because suggestions count back from it. The form then r
 - In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
 - Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, notes), so the order they are entered in doesn't matter.
 
+## Home screen and saved data
+
+- `apple-touch-icon.png` is `icon.svg` with square corners at 180 px. iPhone rounds the corners. iOS 26 [opens any site added to the home screen as a web app](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/), so no manifest is needed.
+- Safari [deletes a site's saved data after 7 days of Safari use without interaction with the site](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). [Home screen apps are exempt, and their data is separate from Safari's](https://webkit.org/tracking-prevention/). Setup says so beside the backup buttons, except when opened from the home screen.
+
 ## Frost lookup
 
 ZIP → the three nearest NOAA stations within 50 miles → the user taps one → both frost dates are filled in. Nothing changes until then.

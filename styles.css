@@ -157,6 +157,8 @@ details[open] summary::before { content: "−"; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
 .chip { font: inherit; font-size: .9375rem; font-weight: 600; min-height: 2.75rem; padding: .25rem .875rem; border: 1px dashed var(--accent); border-radius: 2rem; background: none; color: var(--accent); cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--accent); border-style: solid; color: var(--on-accent); }
+/* Not needed when opened from the home screen */
+@media (display-mode: standalone) { .in-browser { display: none; } }
 .sizes { display: grid; gap: 1rem; }
 .size { display: grid; gap: .625rem; }
 .size + .size { border-top: 1px dashed var(--line); padding-top: .75rem; }
