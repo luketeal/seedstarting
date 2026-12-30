@@ -198,7 +198,8 @@ label.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; ac
 /* Menu: slides in from the left */
 #menu { width: min(18rem, 80vw); height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
 #menu .items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: calc(.625rem + env(safe-area-inset-bottom)); }
-#menu .items button { flex: none; min-height: 3.25rem; padding: .5rem 1rem .5rem max(1rem, env(safe-area-inset-left)); border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 1.0625rem; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
+#menu .items svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+#menu .items button { display: flex; align-items: center; gap: .875rem; flex: none; min-height: 3.25rem; padding: .5rem 1rem .5rem max(1rem, env(safe-area-inset-left)); border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 1.0625rem; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
 .top-bar { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; margin: -.5rem 0 .5rem; }
 .top-bar h1 { margin: 0; min-width: 0; }
 #open-menu { flex: none; width: 2.75rem; padding: 0; margin-left: -.625rem; color: var(--ink); }
