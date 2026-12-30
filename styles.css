@@ -64,6 +64,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 /* Drawn as a background because Safari on iPhone drew only the first dash of a long border. It sits over the bars
    but under the text, with pale gaps and edges so it shows on any color. */
 .lines i.frost { z-index: 1; width: 2px; margin-left: -1px; border: 0; background: repeating-linear-gradient(var(--out) 0 6px, var(--ground) 6px 10px); box-shadow: 0 0 0 1px var(--ground); }
+.lines i.frost.safe { background: var(--out); }
 .lines i.today { border-left: 2px solid var(--ink); }
 .row { position: relative; display: block; width: 100%; padding: .625rem 0 .75rem; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
 .row:focus-visible { outline-offset: -3px; }
@@ -85,6 +86,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .swatch { display: inline-block; position: relative; width: 1.125rem; height: .75rem; vertical-align: -.0625rem; margin-right: .375rem; }
 .swatch.end { width: .25rem; background: var(--ink); }
 .swatch.frost { width: 0; border-left: 2px dashed var(--out); height: 1rem; }
+.swatch.frost.safe { border-left-style: solid; }
 .swatch.today { width: 0; border-left: 2px solid var(--ink); height: 1rem; }
 .legend { display: flex; flex-wrap: wrap; gap: .375rem 1rem; margin-top: 1rem; font-size: .8125rem; color: var(--muted); }
 
@@ -259,6 +261,8 @@ dialog.ask[open] { display: grid; gap: 1rem; padding: 1.25rem; }
 .paper .mat { background: repeating-linear-gradient(90deg, var(--mat) 0 3px, #7a4d00 3px 4px); }
 .paper .outside { background: #fff; border: 1.5px solid var(--out); }
 .paper .legend { margin: .75rem 0; }
+.paper .lines i.frost.safe { background: var(--ink); }
+.paper .swatch.frost.safe { border-color: var(--ink); }
 .paper table { width: 100%; border-collapse: collapse; }
 .paper table, .paper thead, .paper tbody, .paper tr, .paper th, .paper td { display: block; padding: 0; text-align: left; font-weight: 400; }
 .paper tr { position: relative; border-bottom: 1px solid var(--line); break-inside: avoid; }

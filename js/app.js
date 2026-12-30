@@ -110,8 +110,13 @@ function axis({ from, to, pct }) {
     if (b - a > 7 / every && i % every === 0) months.append(h('span', { style: { left: a + '%' } }, new Date(day * 864e5).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })));
   });
   const inView = (day) => day > from && day < to;
-  const frost = state.frostAvg && inView(calc.toDay(state.frostAvg));
-  if (frost) lines.append(h('i', { className: 'frost', style: { left: pct(calc.toDay(state.frostAvg)) + '%' } }));
+  // Which frost lines are on the chart: average, and safe (1 year in 10 has a later one).
+  const frost = {};
+  for (const [k, date, cls] of [['avg', state.frostAvg, 'frost'], ['safe', state.frostSafe, 'frost safe']]) {
+    if (!date || !inView(calc.toDay(date))) continue;
+    frost[k] = true;
+    lines.append(h('i', { className: cls, style: { left: pct(calc.toDay(date)) + '%' } }));
+  }
   const now = inView(today());
   if (now) lines.append(h('i', { className: 'today', style: { left: pct(today()) + '%' } }));
   return { months, lines, frost, now };
@@ -215,7 +220,8 @@ function legend(plants, frost, now) {
     plants.some((p) => p.harden) ? item('potted harden', 'Hardening off') : null,
     plants.some((p) => p.outside) ? item('outside', 'Outside for good') : null,
     item('end', 'Transplant'),
-    frost ? item('frost', `Average last frost, ${show(state.frostAvg)}`) : null,
+    frost.avg ? item('frost', `Average last frost, ${show(state.frostAvg)}`) : null,
+    frost.safe ? item('frost safe', `Safe last frost, ${show(state.frostSafe)} (10% chance later)`) : null,
     now ? item('today', 'Today') : null);
 }
 
@@ -1047,8 +1053,9 @@ let page = 'home';
 let homeScroll = 0;
 history.scrollRestoration = 'manual';
 function go(to) {
-  if (to === page) scrollTo(0, 0);
-  else location.hash = to === 'home' ? '#/' : `#/${to}`;
+  if (to === page) { scrollTo(0, 0); return; }
+  history.pushState(null, '', to === 'home' ? '#/' : `#/${to}`);
+  route(); // now, rather than waiting for hashchange, which covers back and forward
 }
 function route() {
   const asked = location.hash.slice(2);
