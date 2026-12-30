@@ -569,7 +569,7 @@ function refresh() {
   else hint('hint-transplant', `Johnny’s suggests ${about(crop.setOut)}. Add your frost date in Setup to see dates.`, 'transplant');
 
   const range = calc.startRange(crop, v.transplant);
-  if (range) hint('hint-start', `Johnny’s suggests ${weeksText(crop.weeks)} before transplant: ${span(...range)}.`, 'start', range);
+  if (range) hint('hint-start', `Johnny’s suggests ${weeksText(crop.weeks)} before transplant: ${span(...range)}.${crop.startNote ? ` ${crop.startNote}` : ''}`, 'start', range);
   else hint('hint-start', crop?.weeks && !v.transplant ? 'Set the transplant date to see when to start.' : '', 'start');
 
   const total = (sizes) => (sizes.length > 1 ? `Total: ${calc.totalPlants(sizes)} plants in ${trayText(sizes.reduce((n, x) => n + (x.trays || 0), 0))}` : '');
@@ -581,6 +581,7 @@ function refresh() {
   hint('hint-mat', [
     crop?.cool && `${shortName(crop)} germinates best in cool soil, below 70°F, so a mat may not help.`,
     crop?.sprout && `Takes ${[...new Set(crop.sprout)].join(' to ')} days to sprout (${crop.sproutFrom}).`,
+    crop?.matNote,
     'Move trays off once about half have sprouted. They count as under lights the whole time.',
   ].filter(Boolean).join(' '), 'mat', off);
 
