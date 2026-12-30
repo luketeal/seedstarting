@@ -182,6 +182,15 @@ test('no hardening off is a quiet note, and unknown crops give nothing', () => {
   assert.deepEqual(c.warnings(null, { transplant: '2027-05-22' }, {}), []);
 });
 
+test('the three tomato entries share dates and warnings', () => {
+  const [any, ...types] = ['tomatoes', 'tomatoes-indeterminate', 'tomatoes-determinate'].map((id) => {
+    const { id: _, name, ...rest } = crop(id);
+    return { name, rest, wide: WIDER[id] };
+  });
+  assert.deepEqual([any, ...types].map((x) => x.name), ['Tomatoes', 'Tomatoes: Indeterminate', 'Tomatoes: Determinate']);
+  for (const x of types) assert.deepEqual([x.rest, x.wide], [any.rest, any.wide]);
+});
+
 test('hot and sweet peppers suggest the same dates, but hot ones may start earlier', () => {
   const { id, name, ...sweet } = crop('peppers');
   const { id: hotId, name: hotName, startNote, matNote, ...hot } = crop('hot-peppers');
