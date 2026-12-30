@@ -144,12 +144,15 @@ function stripTrack(ranges, { box }, room = state.capacity) {
   return strip;
 }
 
+const inOrder = () => [...state.plantings].sort((a, b) => a.start.localeCompare(b.start) || fullName(a).localeCompare(fullName(b)));
+
 // ---------- Plan ----------
 function render() {
-  const plants = [...state.plantings].sort((a, b) => a.start.localeCompare(b.start) || fullName(a).localeCompare(fullName(b)));
+  const plants = inOrder();
   const ranges = calc.trayRanges(plants);
   const mats = calc.trayRanges(plants, calc.matSpans);
   renderSummary(plants, ranges, mats);
+  $('open-print').hidden = !plants.length;
   const plan = $('plan');
   if (!plants.length) {
     plan.replaceChildren(h('div', { className: 'empty' },
@@ -184,7 +187,9 @@ function render() {
 // Hide a tray number when its slot is too narrow to read. The dates sheet always has them all.
 function fitNumbers() {
   for (const seg of document.querySelectorAll('.strip .seg')) {
-    seg.textContent = seg.clientWidth >= seg.dataset.n.length * 9 + 3 ? seg.dataset.n : '';
+    // The printed page is not laid out yet, so use its width on portrait paper.
+    const width = seg.closest('#paper') ? (parseFloat(seg.style.width) / 100) * 460 : seg.clientWidth;
+    seg.textContent = width >= seg.dataset.n.length * 9 + 3 ? seg.dataset.n : '';
   }
 }
 
@@ -235,6 +240,86 @@ function openRanges(ranges, mats) {
     ...(mats.length ? [group('On heat mats'), ...list(mats, state.mats)] : []),
     group('Under lights'), ...list(ranges, state.capacity));
   $('ranges').showModal();
+}
+
+// ---------- Print ----------
+const sizesText = (sizes) => `${calc.totalPlants(sizes)} plants: ${sizes.map((x) => `${trayText(x.trays)}, ${x.container.name}`).join('; ')}`;
+const JOBS = {
+  start: (p) => ['Start ', `. ${sizesText(p.sizes)}${p.mat ? ', on a heat mat' : ''}`],
+  mat: () => ['Move ', ' off the heat mat once about half have sprouted'],
+  pot: (p) => ['Pot up ', `. ${sizesText(p.potUp.sizes)}`],
+  harden: () => ['Begin hardening off ', ''],
+  outside: () => ['Leave ', ' outside for good'],
+  transplant: () => ['Transplant ', ''],
+};
+
+function paperFacts() {
+  const facts = [
+    state.capacity != null && `Lights hold ${trayText(state.capacity)}`,
+    state.mats != null && `heat mats hold ${trayText(state.mats)}`,
+    state.frostAvg && `average last frost ${show(state.frostAvg)}`,
+    `printed ${show(today())}`,
+  ].filter(Boolean).join(', ');
+  return h('p', { className: 'facts' }, facts[0].toUpperCase() + facts.slice(1));
+}
+
+function paperChart(plants, ranges, mats) {
+  const scale = scaleFor(plants);
+  const { months, lines, frost } = axis(scale);
+  lines.querySelector('.today')?.remove();
+  const row = (cls, head, ...cell) => h('tr', { className: cls }, h('th', { scope: 'row' }, ...head), h('td', {}, lines.cloneNode(true), ...cell));
+  const strip = (name, all, room) => row('trays', [h('b', {}, name), room == null ? null : h('span', {}, ` room for ${num(room)}`)], h('div', { className: 'strip' }, stripTrack(all, scale, room)));
+  const counts = (title, all, room) => [h('h3', {}, title), h('ul', { className: 'counts' }, ...all.map((r) => h('li', { className: over(r.total, room) ? 'bad' : '' },
+    h('span', {}, span(r.from, r.to)), h('span', {}, num(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : '')))))];
+  return h('section', {},
+    h('h2', {}, 'Seed starting chart'), paperFacts(),
+    h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}), h('td', {}, months))),
+      h('tbody', {},
+        ...plants.map((p) => row('', [h('b', {}, `${fullName(p)} (${calc.totalPlants(p.sizes)})`), ' ', h('span', {}, `${show(p.start)} to ${show(p.transplant)}`)], bar(p, scale)))),
+      h('tbody', { className: 'keep' },
+        mats.length ? strip('Trays on heat mats', mats, state.mats) : null,
+        strip('Trays under lights', ranges, state.capacity))),
+    legend(plants, frost, false),
+    ...(mats.length ? counts('Trays on heat mats', mats, state.mats) : []),
+    ...counts('Trays under lights', ranges, state.capacity));
+}
+
+function paperList(plants, ranges, mats) {
+  const days = new Map(calc.toDos(plants).map(({ date, jobs }) => [date, jobs.map(({ kind, planting }) => {
+    const [a, b] = JOBS[kind](planting);
+    return h('li', { className: 'job' }, a, h('b', {}, fullName(planting)), b);
+  })]));
+  const add = (date, item) => days.set(date, [item, ...(days.get(date) || [])]);
+  const flag = (name, all, room) => all.filter((r) => over(r.total, room)).forEach((r) => add(calc.toISO(r.from),
+    h('li', { className: 'bad' }, `${name} short by ${trayText(r.total - room)}, ${span(r.from, r.to)}`)));
+  flag('Lights', ranges, state.capacity);
+  flag('Heat mats', mats, state.mats);
+  if (state.frostAvg) add(state.frostAvg, h('li', { className: 'mark' }, 'Average last frost'));
+  const long = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return h('section', {},
+    h('h2', {}, 'Seed starting to-do list'), paperFacts(),
+    ...[...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, items]) => h('div', { className: 'day' },
+      h('h3', {}, long.format(new Date(calc.toDay(date) * 864e5))), h('ul', {}, ...items))));
+}
+
+function renderPaper() {
+  const plants = inOrder();
+  const ranges = calc.trayRanges(plants);
+  const mats = calc.trayRanges(plants, calc.matSpans);
+  const pages = () => (plants.length ? [
+    $('print-chart').checked ? paperChart(plants, ranges, mats) : null,
+    $('print-list').checked ? paperList(plants, ranges, mats) : null,
+  ].filter(Boolean) : []);
+  $('paper').replaceChildren(...pages());
+  $('print-preview').replaceChildren(...pages());
+  $('print-now').disabled = !$('paper').children.length;
+  $('print-preview').hidden = $('print-now').disabled;
+  fitNumbers();
+}
+function openPrint() {
+  $('print').showModal();
+  renderPaper();
 }
 
 // ---------- Editor ----------
@@ -640,6 +725,11 @@ function openSetupValues() { $('setup').close(); openSetup(); }
 $('crop').append(...CROPS.map((c) => h('option', { value: c.id }, c.name)), h('option', { value: 'other' }, 'Other crop'));
 $('add').onclick = () => openEditor();
 $('open-setup').onclick = openSetup;
+$('open-print').onclick = openPrint;
+$('print-chart').onchange = renderPaper;
+$('print-list').onchange = renderPaper;
+$('print-now').onclick = () => window.print();
+addEventListener('beforeprint', renderPaper); // the browser's own print command works too
 $('form').addEventListener('submit', submit);
 $('form').addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); refresh(); });
 $('form').addEventListener('click', (e) => {

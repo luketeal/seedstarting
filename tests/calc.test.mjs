@@ -104,6 +104,15 @@ test('a gap between plantings shows as zero', () => {
   assert.deepEqual(summary([a, b])[1], ['2027-04-01', '2027-04-09', 0]);
 });
 
+test('to-dos run in date order, and in stage order within a day', () => {
+  const p = { ...tomatoes, mat: '2027-04-08', harden: '2027-05-12' };
+  const days = c.toDos([p, peppers]);
+  assert.deepEqual(days.map((d) => [d.date, ...d.jobs.map((j) => j.kind)]), [
+    ['2027-03-20', 'start'], ['2027-03-27', 'start'], ['2027-04-08', 'mat'], ['2027-04-18', 'pot'], ['2027-05-01', 'pot'],
+    ['2027-05-12', 'harden', 'outside'], ['2027-05-15', 'transplant'], ['2027-05-29', 'transplant'],
+  ]);
+});
+
 test('out-of-order dates give notes and do not crash', () => {
   const p = { ...tomatoes, start: '2027-06-01' };
   assert.ok(c.orderNotes(p).length > 0);
