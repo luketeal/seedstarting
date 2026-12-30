@@ -776,7 +776,7 @@ async function closeEditor() {
 let picked = null; // ids ticked on the plan, or null when not choosing
 let edits = {};
 let undo = null;
-const noEdits = () => ({ days: 0, along: false, dates: {}, add: {}, remove: {}, notes: null });
+const noEdits = () => ({ days: 0, along: false, dates: {}, add: {}, remove: {}, seeds: null, notes: null });
 const BULK = {
   outside: ['Outside for good', 'From'],
   harden: ['Harden off', 'Begins'],
@@ -823,7 +823,8 @@ function openBulk() {
           date(k, label), hintFor(k), h('button', { type: 'button', className: 'btn', id: `b-${k}-more`, onclick: add })),
       ];
     }),
-    set('b-start-set', 'Start seeds', date('start', 'Date'), hintFor('start')),
+    set('b-start-set', 'Start seeds', date('start', 'Date'), hintFor('start'),
+      h('label', {}, 'Seeds per cell', h('input', { id: 'b-seeds', type: 'number', inputMode: 'numeric', min: 1, step: 1, oninput: readSeeds, onblur: renderBulk })), hintFor('seeds')),
     set('b-notes-set', 'Notes',
       h('label', {}, 'New note', h('textarea', { id: 'b-notes', rows: 3, value: calc.NOTE, oninput: readNotes })),
       h('div', { className: 'chips' }, h('button', { type: 'button', className: 'chip', onclick: () => { const el = $('b-notes'); el.setRangeText(calc.NOTE, el.selectionStart, el.selectionEnd, 'end'); readNotes(); } }, 'Insert current note')),
@@ -832,6 +833,11 @@ function openBulk() {
   renderBulk();
   $('bulk-body').scrollTop = 0;
   $('bulk-gantt').scrollTop = 0;
+}
+function readSeeds() {
+  const n = Number($('b-seeds').value);
+  edits.seeds = Number.isInteger(n) && n > 0 ? n : null; // blank leaves them as they are
+  renderBulk();
 }
 function readNotes() {
   const text = $('b-notes').value;
@@ -892,11 +898,20 @@ function renderBulk() {
       $(`b-${k}-hint`).textContent = `${why} ${$(`b-${k}-hint`).textContent}`.trim();
     }
   }
+  const per = list.map((p) => p.seeds ?? calc.SEEDS_PER_CELL).sort((a, b) => a - b);
+  const same = per[0] === per.at(-1);
+  const el = $('b-seeds');
+  const bad = el.validity.badInput || (el.value !== '' && !edits.seeds && document.activeElement === el);
+  if (document.activeElement !== el && !bad) el.value = same ? per[0] : '';
+  el.setAttribute('aria-invalid', String(bad));
+  const count = (x) => x.toLocaleString('en-US');
+  $('b-seeds-hint').textContent = bad ? 'Enter a whole number, 1 or more.'
+    : `${same ? '' : `Now ${per[0]} to ${per.at(-1)}. A number here is given to ${everyone}. `}${count(list.reduce((t, p) => t + calc.seedsFor(p), 0))} seeds for ${count(list.reduce((t, p) => t + calc.totalPlants(p.sizes), 0))} cells.`;
   const text = $('b-notes').value;
   const sample = list.find((p) => p.notes && state.plantings.find((x) => x.id === p.id).notes) || list[0];
   $('b-notes-hint').textContent = (text.includes(calc.NOTE) ? `${calc.NOTE} stands for each planting’s own note.` : text.trim() ? 'Replaces each planting’s current note.' : 'Removes each planting’s current note.')
     + (edits.notes?.trim() ? ` ${fullName(sample)}: “${sample.notes}”` : '');
-  $('bulk-save').disabled = !bulkChanged();
+  $('bulk-save').disabled = bad || !bulkChanged();
   fitNumbers();
 }
 function saveBulk() {
