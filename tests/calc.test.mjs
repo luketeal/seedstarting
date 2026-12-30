@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CROPS, CONTAINERS } from '../js/data.js';
+import { CROPS, CONTAINERS, WIDER } from '../js/data.js';
+import { SOURCES, GENERAL, GUIDES } from '../js/guides.js';
 import * as c from '../js/calc.js';
 
 const crop = (id) => CROPS.find((x) => x.id === id);
@@ -77,11 +78,10 @@ test('crops with no suggested timing or container give no suggestions', () => {
   assert.equal(c.startRange(cilantro, '2027-05-15'), null);
   assert.equal(c.setOutRange(cilantro, '2027-05-08'), null);
   assert.equal(c.potUpSuggestion(cilantro, one('c200', 200, 1), '2027-03-27', '2027-05-15'), null);
-  assert.equal(c.matRange(crop('cardoon'), '2027-03-20'), null);
 });
 
 test('every crop has germination days, and the later date is the default', () => {
-  for (const k of CROPS.filter((x) => x.id !== 'cardoon')) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
+  for (const k of CROPS) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
   assert.deepEqual(c.matRange(crop('peppers'), '2027-03-20'), ['2027-03-27', '2027-04-03']);
   assert.equal(c.matRange(null, '2027-03-20'), null);
 });
@@ -134,4 +134,59 @@ test('out-of-order dates give notes and do not crash', () => {
   assert.ok(c.orderNotes(p).length > 0);
   assert.deepEqual(c.trayRanges([p]), []);
   assert.deepEqual(c.orderNotes(tomatoes), []);
+});
+
+const kinds = (id, p, frost = {}) => c.warnings(crop(id), { harden: '2027-05-01', ...p }, { frostAvg: '2027-05-08', frostSafe: '', ...frost }).map((w) => `${w.at} ${w.kind}`);
+
+test('following a suggestion never causes a warning', () => {
+  for (const k of CROPS.filter((x) => x.weeks && x.setOut)) {
+    for (const transplant of c.setOutRange(k, '2027-05-08')) {
+      for (const start of c.startRange(k, transplant)) {
+        const p = { start, transplant, harden: c.hardenSuggestion(transplant), outside: c.outsideSuggestion(transplant) };
+        assert.deepEqual(c.warnings(k, p, { frostAvg: '2027-05-08', frostSafe: '' }), [], k.id);
+      }
+    }
+  }
+});
+
+test('warns when a crop goes outside early', () => {
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-14' }), ['transplant early']);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-15' }), []);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-20', outside: '2027-05-08' }), ['outside early']);
+  assert.deepEqual(kinds('cabbage', { transplant: '2027-03-27' }), []); // UVM allows 6 weeks before
+  assert.deepEqual(kinds('cabbage', { transplant: '2027-03-26' }), ['transplant early']);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-01' }, { frostAvg: '' }), []);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-01' }, { frostAvg: '2028-05-08' }), []);
+});
+
+test('warns about frost only for crops that wait for it', () => {
+  const late = { frostSafe: '2027-05-22' };
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-15' }, late), ['transplant frost']);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-22' }, late), []);
+  assert.deepEqual(kinds('tomatoes', { transplant: '2027-05-01' }, late), ['transplant early']);
+  assert.deepEqual(kinds('cabbage', { transplant: '2027-05-01' }, late), []);
+});
+
+test('warns about seedlings that would be too young or too old', () => {
+  const weeks = (n) => kinds('tomatoes', { start: c.addDays('2027-05-29', -7 * n), transplant: '2027-05-29' });
+  assert.deepEqual(weeks(4), ['start young']);
+  assert.deepEqual(weeks(5), []);
+  assert.deepEqual(weeks(8), []); // UNH allows 8
+  assert.deepEqual(weeks(9), ['start old']);
+});
+
+test('no hardening off is a quiet note, and unknown crops give nothing', () => {
+  const [w] = c.warnings(crop('tomatoes'), { transplant: '2027-05-22' }, {});
+  assert.ok(w.quiet && w.kind === 'noHarden');
+  assert.deepEqual(c.warnings(null, { transplant: '2027-05-22' }, {}), []);
+});
+
+test('every crop has guides, and every named source exists', () => {
+  for (const k of CROPS) {
+    const links = GUIDES[k.id].slice(1);
+    assert.ok(links.length, k.id);
+    for (const [name, url] of links) assert.ok(name && url.startsWith('https://'), k.id);
+    assert.ok(GENERAL[k.group].every((x) => SOURCES[x]));
+  }
+  for (const [id, w] of Object.entries(WIDER)) for (const by of [w.weeksBy, w.earliestBy]) assert.ok(crop(id) && (!by || SOURCES[by]), id);
 });

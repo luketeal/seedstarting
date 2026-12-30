@@ -66,6 +66,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .row .name, .row .when, .row .note, .row .memo { position: relative; z-index: 2; background: var(--ground); }
 .row .name { font-weight: 600; overflow-wrap: anywhere; }
 .row .when { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.row .note, .row .memo { width: fit-content; max-width: 100%; }
 .row .note { display: block; color: var(--over); font-size: .875rem; margin-top: .375rem; }
 .row .memo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); font-size: .875rem; margin-top: .375rem; }
 .track { position: relative; display: block; height: 1rem; }
@@ -130,6 +131,20 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--ov
 .hint { font-size: .875rem; color: var(--muted); }
 .hint:empty, .error:empty { display: none; }
 .error { color: var(--over); font-size: .875rem; }
+.warns { display: grid; gap: .5rem; font-size: .875rem; }
+.warns:empty { display: none; }
+.warn { border-left: 3px solid var(--over); padding-left: .625rem; }
+.warn b { display: block; color: var(--over); font-weight: 600; }
+.warn.quiet { border-color: var(--line); }
+.warn.quiet b { color: var(--muted); font-weight: 400; }
+.from { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.from a, #guides a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent); }
+summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
+summary::before { content: "+"; width: 1.25rem; font-size: 1.25rem; }
+summary::-webkit-details-marker { display: none; }
+details[open] summary::before { content: "−"; }
+#guides { margin-block: -.5rem; font-size: .9375rem; }
+#guides h3 { font-size: .9375rem; margin: .75rem 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
 .chip { font: inherit; font-size: .9375rem; font-weight: 600; min-height: 2.75rem; padding: .25rem .875rem; border: 1px dashed var(--accent); border-radius: 2rem; background: none; color: var(--accent); cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--accent); border-style: solid; color: var(--on-accent); }

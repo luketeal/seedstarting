@@ -4,6 +4,7 @@
 // sprout: days to germinate, and who says so. cool: germinates best below heat mat temperatures.
 // Any of these is null where the source gives nothing. outNote then says what it does say.
 // A name's part in brackets is only shown in the menu.
+// byGuide: dates are from Johnny's crop guide, because its calculator does not list the crop.
 // See docs/SPEC.md for sources.
 const crop = (id, name, weeks, setOut, typical, sprout, sproutFrom, more = {}) => ({ id, name, weeks, setOut, typical, sprout, sproutFrom, ...more });
 
@@ -36,20 +37,20 @@ const VEGETABLES = [
 
 const HERBS = [
   crop('basil', 'Basil', [6, 6], [1, 1], null, [5, 10], 'Johnny’s'),
-  crop('catnip', 'Catnip', [6, 8], [0, 0], null, [7, 10], 'Johnny’s'),
+  crop('catnip', 'Catnip', [6, 8], [0, 0], null, [7, 10], 'Johnny’s', { byGuide: true }),
   crop('chamomile', 'Chamomile', [4, 6], [1, 1], null, [10, 14], 'Johnny’s'),
-  crop('chives', 'Chives', [6, 8], [0, 0], null, [7, 14], 'Johnny’s'),
+  crop('chives', 'Chives', [6, 8], [0, 0], null, [7, 14], 'Johnny’s', { byGuide: true }),
   crop('cilantro', 'Cilantro', null, null, null, [7, 10], 'Johnny’s', { outNote: 'Johnny’s recommends sowing this straight in the garden, so there are no suggested dates.' }),
   crop('dill', 'Dill', null, null, null, [7, 21], 'Johnny’s', { outNote: 'Johnny’s recommends sowing this straight in the garden, so there are no suggested dates.' }),
-  crop('lavender', 'Lavender', [8, 10], [0, 0], null, [14, 21], 'Johnny’s'),
-  crop('lemon-balm', 'Lemon balm', [6, 8], [0, 0], null, [7, 14], 'Johnny’s'),
-  crop('marjoram', 'Marjoram', [8, 10], [0, 0], null, [7, 14], 'Johnny’s'),
-  crop('mint', 'Mint', [6, 8], null, null, [10, 14], 'Johnny’s', { outNote: 'Johnny’s says early spring. Young plants can take some freezing.' }),
+  crop('lavender', 'Lavender', [8, 10], [0, 0], null, [14, 21], 'Johnny’s', { byGuide: true }),
+  crop('lemon-balm', 'Lemon balm', [6, 8], [0, 0], null, [7, 14], 'Johnny’s', { byGuide: true }),
+  crop('marjoram', 'Marjoram', [8, 10], [0, 0], null, [7, 14], 'Johnny’s', { byGuide: true }),
+  crop('mint', 'Mint', [6, 8], null, null, [10, 14], 'Johnny’s', { byGuide: true, outNote: 'Johnny’s says early spring. Young plants can take some freezing.' }),
   crop('oregano', 'Oregano', [8, 10], [1, 1], null, [7, 14], 'Johnny’s'),
   crop('parsley', 'Parsley', [9, 10], [1, 1], null, [14, 30], 'Johnny’s'),
   crop('rosemary', 'Rosemary', [10, 12], [1, 1], null, [14, 21], 'Johnny’s'),
   crop('sage', 'Sage', [6, 8], [1, 1], null, [7, 21], 'Johnny’s'),
-  crop('stevia', 'Stevia', [6, 8], [0, 0], null, [7, 21], 'Johnny’s'),
+  crop('stevia', 'Stevia', [6, 8], [0, 0], null, [7, 21], 'Johnny’s', { byGuide: true }),
   crop('thyme', 'Thyme', [8, 10], [1, 1], null, [14, 21], 'Johnny’s'),
 ];
 
@@ -66,7 +67,7 @@ const FLOWERS = [
   crop('black-eyed-susan', 'Black-eyed Susan (rudbeckia)', [5, 7], [0, 0], 72, [7, 14], 'Johnny’s'),
   crop('butterfly-weed', 'Butterfly weed (asclepias)', [7, 9], [0, 0], null, [14, 21], 'Johnny’s'),
   crop('calendula', 'Calendula', [4, 5], [0, 0], null, [7, 14], 'Johnny’s'),
-  crop('cardoon', 'Cardoon', [6, 8], [0, 0], null, null, 'Johnny’s'),
+  crop('cardoon', 'Cardoon', [6, 8], [0, 0], 50, [10, 20], 'Territorial'),
   crop('celosia', 'Celosia', [6, 8], [1, 1], 72, [8, 14], 'Johnny’s'),
   crop('cerinthe', 'Cerinthe', [6, 6], [1, 1], null, [5, 21], 'Johnny’s'),
   crop('clarkia', 'Clarkia', [4, 4], [1, 1], null, [5, 10], 'Johnny’s'),
@@ -129,7 +130,7 @@ const FLOWERS = [
 ];
 
 export const CROP_GROUPS = { Vegetables: VEGETABLES, Herbs: HERBS, Flowers: FLOWERS };
-export const CROPS = Object.values(CROP_GROUPS).flat();
+export const CROPS = Object.entries(CROP_GROUPS).flatMap(([group, list]) => list.map((c) => ({ ...c, group })));
 
 // per: plants per tray. spots: tray spots used under the lights.
 export const CONTAINERS = [
@@ -144,6 +145,25 @@ export const CONTAINERS = [
   { id: 'p350', name: '3½" pots', per: 18, spots: 1 },
   { id: 'p525', name: '5¼" pots', per: 8, spots: 1 },
 ];
+
+// Where an extension service allows more than Johnny's, warnings use the wider limit.
+// weeks: from start to transplant. earliest: weeks after last frost. The By fields name a source.
+export const WIDER = {
+  artichoke: { weeks: [6, 12], weeksBy: 'umaineArtichoke' },
+  broccoli: { weeks: [3, 6], weeksBy: 'unhWhen', earliest: -6, earliestBy: 'uvmPlanting' },
+  'brussels-sprouts': { earliest: -4, earliestBy: 'unhWhen' },
+  cabbage: { earliest: -6, earliestBy: 'uvmPlanting' },
+  cauliflower: { earliest: -3, earliestBy: 'uvmPlanting' },
+  celery: { earliest: 0, earliestBy: 'unhWhen' },
+  eggplant: { weeks: [6, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' },
+  leeks: { earliest: -4, earliestBy: 'unhWhen' },
+  melons: { earliest: 1, earliestBy: 'uvmPlanting' },
+  peppers: { weeks: [8, 10], weeksBy: 'unhWhen', earliest: 1, earliestBy: 'uvmPlanting' },
+  pumpkins: { earliest: 1, earliestBy: 'uvmPlanting' },
+  'swiss-chard': { weeks: [4, 6], weeksBy: 'unhWhen' },
+  tomatoes: { weeks: [5, 8], weeksBy: 'unhWhen' },
+  watermelon: { earliest: 1, earliestBy: 'uvmPlanting' },
+};
 
 export const HARDEN_DAYS = 7;
 export const OUTSIDE_DAYS = 3;

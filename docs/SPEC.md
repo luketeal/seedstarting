@@ -1,6 +1,6 @@
 # Seed starting planner: v1 spec
 
-Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Print (chart and to-do list) is built. Stage 2 adds the info panel, remaining warnings and ZIP lookup.
+Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Print, warnings, and tips and sources are built. ZIP lookup is next.
 
 ## Goal
 
@@ -127,12 +127,18 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 
 | Warning | When |
 |---|---|
-| Too early outside | Transplant or outside-for-good date is before the crop's earliest set-out date (table below, relative to average last frost) |
-| Frost still possible | Crop set out on or after the frost-free date is outside before the safe last frost |
-| Plant age | Weeks from start to transplant fall outside the crop's "no age warning" range |
+| Too early outside | Transplant date is before the crop's earliest set-out date (table below, relative to average last frost). Outside for good may be 3 days earlier than that, since that is the app's own default |
+| Frost still possible | Crop set out on or after the frost-free date is outside before the safe last frost. Only shown when "too early" is not |
+| Plant age | Weeks from start to transplant, rounded, fall outside the crop's "no age warning" range |
 | Date order | Dates are out of sequence |
-| No hardening off | Quiet note only |
+| No hardening off | Quiet note in the editor only |
 | Over capacity | Trays needing light, or trays on heat mats, exceed trays that fit. Shows the date range and how many over |
+
+- Warnings show on the plan under the planting, and in the editor beside the date they are about, with links to the sources for the limit.
+- Frost warnings only apply when the frost date is within 26 weeks of the transplant date.
+- Timing warnings are hidden while dates are out of order.
+- Herbs and flowers use Johnny's range alone, the only source read for their dates.
+- UVM counts from "the frost-free date" and does not say how cautious that is. It is treated as the average last frost here.
 
 ## Screens
 
@@ -220,23 +226,23 @@ Timing is stored in weeks because that is how the sources give it. The app alway
 |---|---|---|---|---|---|---|
 | Artichoke | 8–12 | On last frost | 6–12 | On last frost | 50 | UMaine: 6–12 weeks before last frost, set out after frost |
 | Beets* | 5–6 | 2 weeks before | 5–6 | 2 weeks before | 128 |  |
-| Broccoli | 3–4 | 2 weeks before | 3–6 | 4 weeks before | 72 | UNH: 4–6 weeks, set out 2–4 weeks before |
+| Broccoli | 3–4 | 2 weeks before | 3–6 | 6 weeks before | 72 | UNH: 4–6 weeks, set out 2–4 weeks before. UVM: 4–6 weeks before |
 | Brussels sprouts | 4–6 | 2 weeks before | 4–6 | 4 weeks before | 72 | UNH: set out 2–4 weeks before |
-| Cabbage | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 | UNH agrees |
-| Cauliflower | 4–6 | 2 weeks before | 4–6 | 2 weeks before | 72 | UNH agrees |
+| Cabbage | 4–6 | 4 weeks before | 4–6 | 6 weeks before | 72 | UNH agrees. UVM: set out 4–6 weeks before |
+| Cauliflower | 4–6 | 2 weeks before | 4–6 | 3 weeks before | 72 | UNH agrees. UVM: set out 2–3 weeks before |
 | Celery & celeriac | 10–12 | 1 week after | 10–12 | On last frost | 72 | UNH: set out after last frost |
 | Collards | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 |  |
 | Cucumber* | 3–4 | 1–2 weeks after | 3–4 | 1 week after | 50 | UNH agrees |
-| Eggplant | 6–8 | 2–3 weeks after | 6–10 | 2 weeks after | 50 | UNH: 8–10 weeks |
+| Eggplant | 6–8 | 2–3 weeks after | 6–10 | 1 week after | 50 | UNH: 8–10 weeks. UVM: set out 1–2 weeks after |
 | Kale | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 | UNH agrees |
 | Kohlrabi | 4–6 | 4 weeks before | 4–6 | 4 weeks before | 72 † | UNH agrees |
 | Leeks | 8–10 | 2 weeks before | 8–10 | 4 weeks before | 128 ‡ | UNH: set out 4 weeks before |
 | Lettuce | 4–5 | 3–4 weeks before | 4–5 | 4 weeks before | 128 | UNH agrees. Johnny's guide: 3–4 weeks for head lettuce |
-| Melons* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees |
+| Melons* | 3–4 | 2 weeks after | 3–4 | 1 week after | 50 | UNH agrees. UVM: set out 1–2 weeks after |
 | Okra | 4–6 | 2–4 weeks after | 4–6 | 2 weeks after | 50 | Johnny's guide: 4–5 weeks |
 | Onions | 8–10 | 4 weeks before | 8–10 | 4 weeks before | 128 | UNH agrees. Johnny's guide: sow 6–8 weeks before last frost |
-| Peppers | 8 | 2 weeks after | 8–10 | 2 weeks after | 50 | UNH: 8–10 weeks |
-| Pumpkins* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees. Johnny's guide: about 3 weeks |
+| Peppers | 8 | 2 weeks after | 8–10 | 1 week after | 50 | UNH: 8–10 weeks. UVM: set out 1–2 weeks after |
+| Pumpkins* | 3–4 | 2 weeks after | 3–4 | 1 week after | 50 | UNH agrees. Johnny's guide: about 3 weeks. UVM: set out 1–2 weeks after |
 | Spinach* | 4–6 | 3–6 weeks before | 4–6 | 6 weeks before | 128 † | UNH agrees |
 | Squash* | 3–4 | 2 weeks after | 3–4 | 2 weeks after | 50 | UNH agrees. Johnny's winter squash guide: 3 weeks |
 | Swiss chard* | 5–6 | 2 weeks before | 4–6 | 2 weeks before | 72 | UNH: 4–6 weeks |
@@ -298,7 +304,7 @@ Mint: early spring, young plants can take some freezing. Cilantro and dill: John
 | Black-eyed Susan (rudbeckia) | 5–7 | On last frost | 7–14 | 72 |
 | Butterfly weed (asclepias) | 7–9 | On last frost | 14–21 | — |
 | Calendula | 4–5 | On last frost | 7–14 | — |
-| Cardoon | 6–8 | On last frost | — | — |
+| Cardoon | 6–8 (Johnny's; Wisconsin agrees) | On last frost | 10–20 ([Territorial](https://territorialseed.com/pages/growing-guide/artichoke-cardoon)) | 50 |
 | Celosia | 6–8 | 1 week after | 8–14 | 72 |
 | Cerinthe | 6 | 1 week after | 5–21 | — |
 | Clarkia | 4 | 1 week after | 5–10 | — |
