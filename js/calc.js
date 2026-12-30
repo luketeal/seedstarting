@@ -106,6 +106,11 @@ export function trayRanges(plantings, spansOf = lightSpans) {
 }
 
 // Everything to do, by date: [{date, jobs: [{kind, planting}]}].
+// The stage each job belongs to. A planting's `done` has the jobs that are ticked: { start: true }.
+const JOB_STAGE = { start: 'start', mat: 'mat', pot: 'potUp', harden: 'harden', outside: 'outside', transplant: 'transplant' };
+// Ticks for stages the planting still has.
+export const keepDone = (p) => Object.fromEntries(Object.keys(p.done || {}).filter((k) => p[JOB_STAGE[k]]).map((k) => [k, true]));
+
 export function toDos(plantings) {
   const jobs = plantings.flatMap((p) => [
     ['start', p.start], ['mat', p.mat], ['pot', p.potUp?.date], ['harden', p.harden], ['outside', p.outside], ['transplant', p.transplant],
@@ -160,6 +165,7 @@ export function bulkEdit(p, edits, suggest) {
     if (dates[k]) q[k] = k === 'potUp' ? q.potUp && { ...q.potUp, date: dates[k] } : dates[k];
   }
   if (seeds) q.seeds = seeds;
+  if (q.done) q.done = keepDone(q);
   if (notes != null) q.notes = notes.split(NOTE).join(p.notes || '').trim();
   return q;
 }

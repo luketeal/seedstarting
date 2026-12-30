@@ -279,3 +279,11 @@ test('seeds: 3 per cell unless the planting says otherwise, listed by crop then 
       { name: 'Amish Paste', plants: 2, seeds: 6 }, { name: 'Sungold', plants: 40, seeds: 112 }, { name: '', plants: 5, seeds: 15 }] },
   ]);
 });
+
+test('ticks are kept through edits, but not for a removed stage', () => {
+  const p = { ...tomatoes, harden: '2027-05-08', done: { start: true, pot: true, harden: true } };
+  assert.deepEqual(c.keepDone(p), { start: true, pot: true, harden: true });
+  assert.deepEqual(c.bulkEdit(p, { days: 7 }).done, { start: true, pot: true, harden: true });
+  assert.deepEqual(c.bulkEdit(p, { remove: { harden: true, potUp: true } }).done, { start: true });
+  assert.deepEqual(c.keepDone({}), {});
+});

@@ -28,6 +28,7 @@ function readPlan(text) {
   const isText = (v) => v == null || typeof v === 'string';
   const ok = (p) => isText(p.notes) && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
     && (p.seeds == null || (Number.isInteger(p.seeds) && p.seeds > 0))
+    && (p.done == null || typeof p.done === 'object')
     && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
     && (!p.mat || isDate(p.mat)) && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
   if (!isText(d.name) || !d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
@@ -164,7 +165,7 @@ function render() {
   const ranges = calc.trayRanges(plants);
   const mats = calc.trayRanges(plants, calc.matSpans);
   renderSummary(plants, ranges, mats);
-  $('open-print').hidden = $('open-seeds').hidden = !plants.length;
+  $('open-print').hidden = $('open-seeds').hidden = $('open-todo').hidden = !plants.length;
   const plan = $('plan');
   if (!plants.length) {
     plan.replaceChildren(h('div', { className: 'empty' },
@@ -193,9 +194,9 @@ function render() {
   const cap = (text, room) => text + (room == null ? '' : `, room for ${num(room)}`);
   plan.replaceChildren(
     h('div', { className: 'gantt' }, months, lines, ...rows),
-    h('button', { type: 'button', className: 'strip', onclick: () => openRanges(ranges, mats) },
-      ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), stripTrack(mats, scale, state.mats)] : []),
-      h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See dates')), stripTrack(ranges, scale)),
+    h('button', { type: 'button', className: 'strip', onclick: tapStrip },
+      ...(mats.length ? [h('span', { className: 'cap' }, cap('Trays on heat mats', state.mats)), h('span', { className: 'track-of', 'data-kind': 'mats' }, stripTrack(mats, scale, state.mats))] : []),
+      h('span', { className: 'cap' }, h('span', {}, cap('Trays under lights', state.capacity)), h('b', {}, 'See plantings')), h('span', { className: 'track-of', 'data-kind': 'lights' }, stripTrack(ranges, scale))),
     legend(plants, frost, now),
     ...(plants.length > 1 && !picked ? [h('button', { type: 'button', className: 'btn', id: 'edit-several', onclick: startPicking }, 'Edit several')] : []));
   if (picked) renderPicks();
@@ -256,16 +257,41 @@ function renderSummary(plants, ranges, mats) {
   if (missing.length) el.append(h('button', { type: 'button', className: 'link', onclick: () => go('setup') }, `Set ${new Intl.ListFormat('en').format(missing)}`));
 }
 
-function openRanges(ranges, mats) {
-  const uses = (part) => part.uses.map((u) => `${fullName(u.planting)} ${num(u.trays)}`).join(' · ') || 'Empty';
-  const list = (all, room) => all.map((r) => h('div', { className: `range${over(r.total, room) ? ' over' : ''}` },
-    h('h4', {}, h('span', {}, span(r.from, r.to)), h('span', {}, trayText(r.total) + (over(r.total, room) ? `, ${num(r.total - room)} over` : ''))),
-    ...(r.parts.length === 1 ? [h('p', {}, uses(r.parts[0]))] : r.parts.map((x) => h('p', {}, `${span(x.from, x.to)}: ${uses(x)}`)))));
-  const group = (text) => h('h3', { className: 'group' }, text);
+// Which plantings are using the lights or heat mats, one date range at a time.
+const SPACE = { lights: ['Under lights', 'lights', 'capacity', calc.lightSpans], mats: ['On heat mats', 'heat mats', 'mats', calc.matSpans] };
+let space = null;
+const spaceRanges = (kind) => calc.trayRanges(inOrder(), SPACE[kind][3]);
+function tapStrip(e) {
+  const kind = e.target.closest('.track-of')?.dataset.kind || 'lights';
+  const seg = e.target.closest('.seg');
+  openSpace(kind, seg ? [...seg.parentNode.children].indexOf(seg) : null);
+}
+function openSpace(kind, i) {
+  const list = spaceRanges(kind);
+  space = { kind, i: i ?? list.indexOf(worstOf(list)) };
+  renderSpace();
+  if (!$('ranges').open) $('ranges').showModal();
+}
+function renderSpace() {
+  const { kind, i } = space;
+  const [title, what, key] = SPACE[kind];
+  const list = spaceRanges(kind);
+  const r = list[i];
+  const short = over(r.total, state[key]);
+  const step = (n, text) => h('button', { type: 'button', className: 'btn', disabled: !list[i + n], onclick: () => { space.i += n; renderSpace(); } }, text);
+  const other = kind === 'lights' ? 'mats' : 'lights';
+  const others = spaceRanges(other);
+  $('ranges-title').textContent = title;
   $('ranges-body').replaceChildren(
-    ...(mats.length ? [group('On heat mats'), ...list(mats, state.mats)] : []),
-    group('Under lights'), ...list(ranges, state.capacity));
-  $('ranges').showModal();
+    h('div', { className: `range${short ? ' over' : ''}` },
+      h('h4', {}, h('span', {}, span(r.from, r.to)), h('span', {}, trayText(r.total))),
+      h('p', {}, short ? `${shortOn(what, r.total - state[key])}.` : state[key] == null ? '' : `Room for ${num(state[key])}.`)),
+    ...r.parts.map((x) => h('div', { className: 'uses' },
+      r.parts.length > 1 ? h('h4', {}, span(x.from, x.to)) : null,
+      ...(x.uses.length ? x.uses.map((u) => h('p', {}, h('span', {}, fullName(u.planting)), h('span', {}, num(u.trays)))) : [h('p', {}, 'Empty')]))),
+    h('div', { className: 'pair' }, step(-1, 'Earlier'), step(1, 'Later')),
+    others.length ? h('button', { type: 'button', className: 'btn', onclick: () => { const at = others.findIndex((x) => x.to >= r.from); openSpace(other, at < 0 ? null : at); } }, SPACE[other][0]) : '');
+  $('ranges-body').scrollTop = 0;
 }
 
 // ---------- Plants and seeds ----------
@@ -302,6 +328,128 @@ const JOBS = {
   outside: () => ['Leave ', ' outside for good'],
   transplant: () => ['Transplant ', ''],
 };
+
+// ---------- To-do ----------
+const inUTC = (options) => { const f = new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }); return (date) => f.format(new Date(calc.toDay(date) * 864e5)); };
+const dayName = inUTC({ weekday: 'short', month: 'short', day: 'numeric' });
+const longDay = inUTC({ weekday: 'long', month: 'long', day: 'numeric' });
+const monthOnly = inUTC({ month: 'long', year: 'numeric' });
+const monthName = (m) => monthOnly(`${m}-01`);
+const monthOf = (day) => (typeof day === 'number' ? calc.toISO(day) : day).slice(0, 7);
+const nextMonth = (m) => monthOf(calc.toDay(`${m}-01`) + 32);
+const COUNTS = { start: 'Start', mat: 'Off mat', pot: 'Pot up', harden: 'Harden', outside: 'Outside', transplant: 'Transplant' };
+const isDone = ({ kind, planting }) => !!planting.done?.[kind];
+const jobText = ({ kind, planting }) => { const [a, b] = JOBS[kind](planting); return [a, h('b', {}, fullName(planting)), b]; };
+
+// Everything with a date: jobs, frost dates, and when lights or heat mats are short.
+function agenda(plants) {
+  const jobs = new Map(calc.toDos(plants).map((d) => [d.date, d.jobs]));
+  const short = Object.entries(SPACE).flatMap(([kind, [, what, key, spans]]) => calc.trayRanges(plants, spans)
+    .map((r, i) => ({ kind, i, from: r.from, to: r.to, by: r.total - state[key], text: `${shortOn(what, r.total - state[key])}, ${span(r.from, r.to)}`, bad: over(r.total, state[key]) })).filter((r) => r.bad));
+  const marks = [[state.frostAvg, 'Average last frost'], [state.frostSafe, 'Safe last frost (10% chance later)']].filter(([d]) => d);
+  const dates = [...jobs.keys()].sort();
+  const months = [];
+  for (let m = monthOf(dates[0]); m <= monthOf(dates.at(-1)); m = nextMonth(m)) months.push(m);
+  // A month's days in order. A shortage carried over from the month before is listed on the 1st.
+  const items = (m) => {
+    const days = new Map();
+    const at = (date) => { if (!days.has(date)) days.set(date, { jobs: [], marks: [], short: [] }); return days.get(date); };
+    for (const [date, list] of jobs) if (monthOf(date) === m) at(date).jobs = list;
+    for (const [date, text] of marks) if (monthOf(date) === m) at(date).marks.push(text);
+    for (const r of short) if (monthOf(r.from) <= m && monthOf(r.to) >= m) at(calc.toISO(Math.max(r.from, calc.toDay(`${m}-01`)))).short.push(r.text);
+    return [...days].sort(([a], [b]) => a.localeCompare(b));
+  };
+  return { jobs, short, months, items, isShort: (day) => short.some((r) => r.from <= day && r.to >= day) };
+}
+
+// The month as a grid. On paper a day has counts such as "Start 9"; on a phone there is only room for a dot.
+function monthGrid(plan, m, paper) {
+  const first = calc.toDay(`${m}-01`);
+  const days = calc.toDay(`${nextMonth(m)}-01`) - first;
+  const items = new Map(plan.items(m));
+  const cells = Array.from({ length: days }, (_, n) => {
+    const date = calc.toISO(first + n);
+    const jobs = plan.jobs.get(date) || [];
+    const short = plan.isShort(first + n);
+    const left = jobs.filter((j) => !isDone(j)).length;
+    const cls = `cell${short ? ' short' : ''}${!paper && first + n === today() ? ' now' : ''}`;
+    const style = n ? {} : { gridColumn: String(((first + 4) % 7 + 7) % 7 + 1) }; // day 0 was a Thursday
+    if (paper) {
+      const lines = Object.entries(COUNTS).map(([k, text]) => [text, jobs.filter((j) => j.kind === k).length]).filter(([, c]) => c);
+      return h('div', { className: cls, style }, h('b', {}, String(n + 1), short ? h('i', {}, '!') : null),
+        ...lines.map(([text, c]) => h('span', {}, `${text} ${c}`)), jobs.length ? h('em', {}, String(jobs.length)) : null);
+    }
+    if (!jobs.length && !short && !items.has(date)) return h('span', { className: cls, style }, String(n + 1));
+    const label = [longDay(date), jobs.length && (left ? `${left} to do` : 'all done'), short && 'short on space'].filter(Boolean).join(', ');
+    return h('button', { type: 'button', className: cls, style, 'aria-label': label, onclick: () => jumpTo(date) }, String(n + 1), left ? h('span', { className: 'dot' }) : null);
+  });
+  return h('div', { className: 'cal' }, ...['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => h('span', { className: 'dow', 'aria-hidden': 'true' }, d)), ...cells);
+}
+// To that day in the list, or for a short day with nothing on it, to where the shortage is listed.
+function jumpTo(date) {
+  const days = [...$('todo-list').querySelectorAll('[data-date]')];
+  const el = days.find((x) => x.dataset.date === date) || days.findLast((x) => x.dataset.date < date && x.querySelector('.bad'));
+  el?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+let month = null;
+function openTodo() {
+  const { months } = agenda(inOrder());
+  const now = monthOf(today());
+  month = now < months[0] ? months[0] : now > months.at(-1) ? months.at(-1) : now;
+  renderTodo();
+}
+function tick(job, on, el) {
+  const { id } = job.planting;
+  const key = el.dataset.job;
+  const top = el.getBoundingClientRect().top;
+  const inList = !!el.closest('#todo-list');
+  state.plantings = state.plantings.map((p) => {
+    if (p.id !== id) return p;
+    const { [job.kind]: _, ...done } = p.done || {};
+    return { ...p, done: on ? { ...done, [job.kind]: true } : done };
+  });
+  save();
+  renderTodo();
+  // The overdue list above may have changed length: keep the ticked line where it was.
+  const same = [...$('todo-body').querySelectorAll('[data-job]')].filter((x) => x.dataset.job === key).find((x) => !!x.closest('#todo-list') === inList);
+  if (same) { scrollBy(0, same.getBoundingClientRect().top - top); same.focus({ preventScroll: true }); }
+}
+function renderTodo() {
+  const plants = inOrder();
+  if (!plants.length) { go('home'); return; }
+  const plan = agenda(plants);
+  if (!plan.months.includes(month)) month = plan.months[0];
+  const item = (job) => {
+    const box = h('input', { type: 'checkbox', checked: isDone(job), 'data-job': `${job.planting.id} ${job.kind}`, onchange: (e) => tick(job, e.target.checked, e.target) });
+    return h('li', {}, h('label', { className: `check todo${isDone(job) ? ' done' : ''}` }, box, h('span', {}, ...jobText(job))));
+  };
+  const day = (date, x) => h('section', { className: 'todo-day', 'data-date': date }, h('h3', {}, calc.toDay(date) === today() ? `Today, ${dayName(date)}` : dayName(date)),
+    ...x.short.map((t) => h('p', { className: 'bad' }, t)), ...x.marks.map((t) => h('p', { className: 'mark' }, t)),
+    x.jobs.length ? h('ul', {}, ...x.jobs.map(item)) : null);
+  const late = [...plan.jobs].filter(([date]) => calc.toDay(date) < today()).map(([date, jobs]) => [date, jobs.filter((j) => !isDone(j))]).filter(([, jobs]) => jobs.length);
+  const at = plan.months.indexOf(month);
+  const step = (n, label, text) => h('button', { type: 'button', className: 'btn', 'aria-label': label, disabled: !plan.months[at + n], onclick: () => { month = plan.months[at + n]; renderTodo(); $('todo-body').querySelector(`[aria-label="${label}"]`).focus({ preventScroll: true }); } }, text);
+  const shortage = (kind) => {
+    const list = plan.short.filter((r) => r.kind === kind);
+    if (!list.length) return null;
+    const most = Math.max(...list.map((r) => r.by));
+    const line = (r) => h('button', { type: 'button', className: 'link', onclick: () => openSpace(kind, r.i) }, `${trayText(r.by)}, ${span(r.from, r.to)}${list.length > 1 && r.by === most ? ' (the most)' : ''}`);
+    const main = list.length > 3 ? list.filter((r) => r.by === most).slice(0, 1) : list;
+    const rest = list.filter((r) => !main.includes(r));
+    return h('div', { className: 'shortage' }, h('h3', {}, `Short on ${SPACE[kind][1]}`), ...main.map(line),
+      rest.length ? h('details', {}, h('summary', {}, `${rest.length} more date ranges`), ...rest.map(line)) : null);
+  };
+  const items = plan.items(month);
+  $('todo-body').replaceChildren(...[
+    shortage('lights'), shortage('mats'),
+    late.length ? h('div', { className: 'late' }, h('h3', {}, 'Overdue'), ...late.map(([date, jobs]) => h('div', {}, h('h4', {}, dayName(date)), h('ul', {}, ...jobs.map(item))))) : null,
+    h('div', { className: 'month-head' }, step(-1, 'Previous month', '‹'), h('h3', { 'aria-live': 'polite' }, monthName(month)), step(1, 'Next month', '›')),
+    monthGrid(plan, month),
+    plan.short.length ? h('p', { className: 'cal-key' }, h('span', { className: 'cell short' }), 'Short on lights or heat mats') : null,
+    h('div', { id: 'todo-list' }, ...(items.length ? items.map(([date, x]) => day(date, x)) : [h('p', { className: 'hint' }, 'Nothing to do this month.')])),
+  ].filter(Boolean));
+}
 
 const paperTitle = (kind) => h('h2', {}, planName() ? `${planName()}: ${kind}` : `Seed starting ${kind}`);
 function paperNotes(plants) {
@@ -341,22 +489,18 @@ function paperChart(plants, ranges, mats) {
     ...counts('Trays under lights', ranges, state.capacity));
 }
 
-function paperList(plants, ranges, mats) {
-  const days = new Map(calc.toDos(plants).map(({ date, jobs }) => [date, jobs.map(({ kind, planting }) => {
-    const [a, b] = JOBS[kind](planting);
-    return h('li', { className: 'job' }, a, h('b', {}, fullName(planting)), b);
-  })]));
-  const add = (date, item) => days.set(date, [item, ...(days.get(date) || [])]);
-  const flag = (name, all, room) => all.filter((r) => over(r.total, room)).forEach((r) => add(calc.toISO(r.from),
-    h('li', { className: 'bad' }, `${shortOn(name, r.total - room)}, ${span(r.from, r.to)}`)));
-  flag('lights', ranges, state.capacity);
-  flag('heat mats', mats, state.mats);
-  if (state.frostAvg) add(state.frostAvg, h('li', { className: 'mark' }, 'Average last frost'));
-  const long = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  return h('section', {},
-    paperTitle('to-do list'), paperFacts(),
-    ...[...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, items]) => h('div', { className: 'day' },
-      h('h3', {}, long.format(new Date(calc.toDay(date) * 864e5))), h('ul', {}, ...items))));
+// One page per month that has something in it.
+function paperMonths(plants) {
+  const plan = agenda(plants);
+  return plan.months.filter((m) => plan.items(m).length).map((m, i) => h('section', {},
+    h('h2', {}, `${planName() ? `${planName()}: ` : ''}${monthName(m)}`), i ? null : paperFacts(),
+    monthGrid(plan, m, true),
+    ...plan.items(m).map(([date, x]) => h('div', { className: 'day' },
+      h('h3', {}, dayName(date)),
+      h('ul', {},
+        ...x.short.map((t) => h('li', { className: 'bad' }, `! ${t}`)),
+        ...x.marks.map((t) => h('li', { className: 'mark' }, t)),
+        ...x.jobs.map((job) => h('li', { className: `job${isDone(job) ? ' done' : ''}` }, ...jobText(job))))))));
 }
 
 function renderPaper() {
@@ -365,9 +509,9 @@ function renderPaper() {
   const mats = calc.trayRanges(plants, calc.matSpans);
   const pages = () => (plants.length ? [
     $('print-chart').checked ? paperChart(plants, ranges, mats) : null,
-    $('print-list').checked ? paperList(plants, ranges, mats) : null,
+    $('print-list').checked ? paperMonths(plants) : null,
     $('print-seeds').checked ? paperSeeds(plants) : null,
-  ].filter(Boolean) : []);
+  ].flat().filter(Boolean) : []);
   // Notes are printed once, after the last section.
   const withNotes = (list) => { const notes = paperNotes(plants); if (notes) list.at(-1)?.append(notes); return list; };
   $('paper').replaceChildren(...withNotes(pages()));
@@ -753,6 +897,7 @@ function savePlanting() {
     return null;
   }
   const saved = { ...v, id: editing?.id || newId() };
+  if (editing?.done) saved.done = calc.keepDone({ ...v, done: editing.done });
   if (editing) state.plantings = state.plantings.map((p) => (p.id === saved.id ? saved : p));
   else state.plantings.push(saved);
   save();
@@ -1055,7 +1200,7 @@ async function importPlan() {
 
 // ---------- Pages ----------
 // The page is in the address (#/setup), so the phone's back button or swipe returns to the plan.
-const PAGES = { home: render, seeds: openSeeds, print: renderPaper, setup: openSetup };
+const PAGES = { home: render, todo: openTodo, seeds: openSeeds, print: renderPaper, setup: openSetup };
 let page = 'home';
 let homeScroll = 0;
 history.scrollRestoration = 'manual';
@@ -1067,7 +1212,7 @@ function go(to) {
 function route() {
   const asked = location.hash.slice(2);
   let to = Object.hasOwn(PAGES, asked) ? asked : 'home';
-  if (!state.plantings.length && (to === 'seeds' || to === 'print')) to = 'home'; // nothing to list yet
+  if (!state.plantings.length && ['todo', 'seeds', 'print'].includes(to)) to = 'home'; // nothing to list yet
   const moved = to !== page;
   if (moved && page === 'home') { homeScroll = scrollY; if (picked) stopPicking(); }
   page = to;
@@ -1138,7 +1283,7 @@ $('import').onclick = () => $('file').click();
 $('file').onchange = importPlan;
 addEventListener('resize', fitNumbers);
 // Another tab changed the plan: show that version instead of overwriting it later.
-addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); } });
+addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && !$('editor').open && !$('bulk').open) { state = load(); render(); if (page === 'todo') renderTodo(); } });
 navigator.storage?.persist?.().catch(() => {});
 render();
 route();
