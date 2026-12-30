@@ -1,6 +1,6 @@
 # Seed starting planner: v1 spec
 
-Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Print, warnings, and tips and sources are built. ZIP lookup is next.
+Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Print, warnings, tips and sources, and ZIP lookup are built.
 
 ## Goal
 
@@ -413,12 +413,15 @@ Every crop shows its own guides from the table, plus these general guides:
 
 ## Frost lookup
 
-ZIP → coordinates (zippopotam.us) → nearby stations (ACIS `StnMeta`) → freeze dates (NOAA NCEI 1991–2020 normals). All three are keyless and returned `Access-Control-Allow-Origin: *` when tested.
+ZIP → the three nearest NOAA stations within 50 miles → the user taps one → both frost dates are filled in. Nothing changes until then.
 
-- Skip stations with no data (`-9999`).
-- Show the nearest few stations with distance and elevation, and let the user choose.
-- Save the result, so the services are only called on lookup.
-- If lookup fails or finds nothing, the user types dates in.
+- Dates: [NOAA NCEI 1991–2020 annual normals](https://www.ncei.noaa.gov/data/normals-annualseasonal/1991-2020/), last 32°F freeze. Average is the 50% date (`ANN-TMIN-PRBLST-T32FP50`), safe the 10% date (`…FP10`). NOAA's documentation words these as "or earlier", but the 10% dates fall after the 50% ones, so they mean "or later".
+- Stations whose dates NOAA marks as estimated (flag E) are left out. 6,539 remain.
+- ZIP locations: Census Bureau 2024 ZCTA gazetteer, 33,791 codes. PO-box-only ZIP codes are not in it.
+- Half of ZIP codes have a station within 8 miles, 99% within 24. 304 have none within 50, mostly in Hawaii, Puerto Rico, the Pacific islands, south Florida and Alaska.
+- Distance and elevation are shown because the nearest station can be thousands of feet higher or lower.
+- The year is the one being planned: from the current frost date, else the latest transplant, else the next spring.
+- `scripts/frost.py` builds `js/frost/`, one file of about 20 KB or less per first two digits. The app loads only the one it needs, and the full ZIP code never leaves the device. NOAA next updates its normals after 2030.
 
 ## Later
 

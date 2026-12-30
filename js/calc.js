@@ -115,6 +115,23 @@ export function orderNotes(p) {
   return notes;
 }
 
+// The year a looked-up "month-day" frost date belongs to: the season being planned.
+export function frostSeason(today, frostAvg, transplants) {
+  const [year, month] = today.split('-').map(Number);
+  const planned = [frostAvg, ...transplants.slice().sort().reverse()].map((d) => Number((d || '').slice(0, 4)));
+  return planned.find((y) => y >= year) || (month > 6 ? year + 1 : year);
+}
+// In warm places the last freeze can fall in December, before the season's new year.
+// In cold ones it can be as late as July.
+export const frostDate = (monthDay, season) => `${monthDay >= '10' ? season - 1 : season}-${monthDay}`;
+
+// Reads one ZIP code from a js/frost file: nearest stations first.
+export function stationsFor(file, zip) {
+  const row = file.zips[zip];
+  if (!row) return null;
+  return row.flatMap((n, i) => (i % 2 ? [] : [file.stations[n]].map(([name, feet, avg, safe]) => ({ name, feet, avg, safe, miles: row[i + 1] }))));
+}
+
 // Advice about timing. These never block saving either. `at` is the date each one is about.
 export function warnings(crop, p, { frostAvg, frostSafe }) {
   const found = [];

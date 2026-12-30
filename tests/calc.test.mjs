@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CROPS, CONTAINERS, WIDER } from '../js/data.js';
@@ -200,4 +201,34 @@ test('every crop has guides, and every named source exists', () => {
     assert.ok(GENERAL[k.group].every((x) => SOURCES[x]));
   }
   for (const [id, w] of Object.entries(WIDER)) for (const by of [w.weeksBy, w.earliestBy]) assert.ok(crop(id) && (!by || SOURCES[by]), id);
+});
+
+test('looked-up frost dates land in the season being planned', () => {
+  assert.equal(c.frostSeason('2026-12-30', '', []), 2027);
+  assert.equal(c.frostSeason('2027-03-01', '', []), 2027);
+  assert.equal(c.frostSeason('2027-03-01', '', ['2027-05-01', '2028-05-01']), 2028);
+  assert.equal(c.frostSeason('2026-12-30', '2025-05-08', ['2025-05-20']), 2027);
+  assert.equal(c.frostDate('05-08', 2027), '2027-05-08');
+  assert.equal(c.frostDate('07-13', 2027), '2027-07-13');
+  assert.equal(c.frostDate('12-20', 2027), '2026-12-20');
+});
+
+test('every ZIP code file reads correctly', () => {
+  const dir = new URL('../js/frost/', import.meta.url);
+  let zips = 0;
+  for (const name of readdirSync(dir)) {
+    const file = JSON.parse(readFileSync(new URL(name, dir)));
+    for (const zip of Object.keys(file.zips)) {
+      zips += 1;
+      assert.ok(/^\d{5}$/.test(zip) && name === `${zip.slice(0, 2)}.json`, zip);
+      let last = 0;
+      for (const s of c.stationsFor(file, zip)) {
+        assert.ok(s.name && s.miles >= last && s.miles <= 50, zip);
+        assert.ok(c.frostDate(s.avg, 2027) <= c.frostDate(s.safe, 2027), `${zip} ${s.name}`);
+        last = s.miles;
+      }
+    }
+  }
+  assert.ok(zips > 33000);
+  assert.equal(c.stationsFor({ stations: [], zips: {} }, '00000'), null);
 });
