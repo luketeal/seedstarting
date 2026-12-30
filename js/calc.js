@@ -115,6 +115,29 @@ export function orderNotes(p) {
   return notes;
 }
 
+// Changes shared by several plantings, applied to one of them. Always worked out from the original in
+// this order, so it doesn't matter which was entered first.
+// edits: { days, along, dates: {}, add: {}, remove: {}, notes }. suggest(stage, planting) fills in added stages.
+export const NOTE = '[current note]';
+export function bulkEdit(p, edits, suggest) {
+  const { days = 0, along, dates = {}, add = {}, remove = {}, notes } = edits;
+  const move = (x, n) => {
+    const by = (d) => d && addDays(d, n);
+    return { ...x, start: by(x.start), transplant: by(x.transplant), mat: by(x.mat), harden: by(x.harden), outside: by(x.outside), potUp: x.potUp && { ...x.potUp, date: by(x.potUp.date) } };
+  };
+  let q = move(p, days);
+  if (dates.transplant) q = along ? move(q, toDay(dates.transplant) - toDay(q.transplant)) : { ...q, transplant: dates.transplant };
+  if (dates.start) q.start = dates.start;
+  for (const k of ['mat', 'potUp', 'harden', 'outside']) {
+    if (remove[k]) q[k] = null;
+    if (add[k] && !q[k]) q[k] = suggest(k, q);
+    // Potting up needs a container, so a date alone can't add it.
+    if (dates[k]) q[k] = k === 'potUp' ? q.potUp && { ...q.potUp, date: dates[k] } : dates[k];
+  }
+  if (notes != null) q.notes = notes.split(NOTE).join(p.notes || '').trim();
+  return q;
+}
+
 // The year a looked-up "month-day" frost date belongs to: the season being planned.
 export function frostSeason(today, frostAvg, transplants) {
   const [year, month] = today.split('-').map(Number);

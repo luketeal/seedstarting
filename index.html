@@ -18,11 +18,21 @@
   <section id="summary" aria-live="polite"></section>
   <section id="plan" aria-label="Planting plan"></section>
 </main>
-<nav class="bar">
+<nav class="bar" id="bar">
   <button type="button" id="open-setup" class="btn">Setup</button>
   <button type="button" id="open-print" class="btn">Print</button>
   <button type="button" id="add" class="btn primary">Add planting</button>
 </nav>
+<div class="bar" id="pick-bar" hidden>
+  <button type="button" class="btn" id="pick-cancel">Cancel</button>
+  <button type="button" class="btn" id="pick-all">All</button>
+  <button type="button" class="btn primary" id="pick-edit">Edit</button>
+</div>
+<div class="bar undo" id="undo-bar" role="status" hidden>
+  <span id="undo-text"></span>
+  <button type="button" class="btn" id="undo">Undo</button>
+  <button type="button" class="btn primary" id="undo-ok">OK</button>
+</div>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="form" novalidate>
@@ -47,6 +57,39 @@
         <div class="warns" id="warn-transplant" role="status"></div>
       </fieldset>
 
+      <button type="button" class="slot" data-add="outside"><span>Outside for good</span></button>
+      <fieldset id="outside-set" hidden>
+        <legend>Outside for good</legend>
+        <button type="button" class="btn quiet remove" data-remove="outside">Remove<span class="sr"> outside for good</span></button>
+        <label>From<input id="outside" type="date"></label>
+        <div class="hint" id="hint-outside"></div>
+        <div class="warns" id="warn-outside" role="status"></div>
+      </fieldset>
+      <button type="button" class="slot" data-add="harden"><span>Harden off</span></button>
+      <fieldset id="harden-set" hidden>
+        <legend>Harden off</legend>
+        <button type="button" class="btn quiet remove" data-remove="harden">Remove<span class="sr"> harden off</span></button>
+        <label>Begins<input id="harden" type="date"></label>
+        <div class="hint" id="hint-harden"></div>
+      </fieldset>
+      <div class="warns" id="warn-harden" role="status"></div>
+      <button type="button" class="slot" data-add="pot"><span>Pot up</span></button>
+      <fieldset id="pot" hidden>
+        <legend>Pot up</legend>
+        <button type="button" class="btn quiet remove" data-remove="pot">Remove<span class="sr"> pot up</span></button>
+        <label>Date<input id="pot-date" type="date"></label>
+        <div class="hint" id="hint-pot"></div>
+        <div id="pot-sizes" class="sizes"></div>
+        <p class="total" id="pot-total"></p>
+        <button type="button" class="btn" data-size="pot">Add another tray size</button>
+      </fieldset>
+      <button type="button" class="slot" data-add="mat"><span>Heat mat</span></button>
+      <fieldset id="mat-set" hidden>
+        <legend>Germinate on a heat mat</legend>
+        <button type="button" class="btn quiet remove" data-remove="mat">Remove<span class="sr"> heat mat</span></button>
+        <label>Off the mat<input id="mat" type="date"></label>
+        <div class="hint" id="hint-mat"></div>
+      </fieldset>
       <fieldset>
         <legend>Start seeds</legend>
         <label>Date<input id="start" type="date"></label>
@@ -57,45 +100,6 @@
         <button type="button" class="btn" data-size="start">Add another tray size</button>
       </fieldset>
 
-      <fieldset id="mat-set" hidden>
-        <legend>Germinate on a heat mat</legend>
-        <button type="button" class="btn quiet remove" data-remove="mat">Remove<span class="sr"> heat mat</span></button>
-        <label>Off the mat<input id="mat" type="date"></label>
-        <div class="hint" id="hint-mat"></div>
-      </fieldset>
-
-      <fieldset id="pot" hidden>
-        <legend>Pot up</legend>
-        <button type="button" class="btn quiet remove" data-remove="pot">Remove<span class="sr"> pot up</span></button>
-        <label>Date<input id="pot-date" type="date"></label>
-        <div class="hint" id="hint-pot"></div>
-        <div id="pot-sizes" class="sizes"></div>
-        <p class="total" id="pot-total"></p>
-        <button type="button" class="btn" data-size="pot">Add another tray size</button>
-      </fieldset>
-
-      <fieldset id="harden-set" hidden>
-        <legend>Harden off</legend>
-        <button type="button" class="btn quiet remove" data-remove="harden">Remove<span class="sr"> harden off</span></button>
-        <label>Begins<input id="harden" type="date"></label>
-        <div class="hint" id="hint-harden"></div>
-      </fieldset>
-
-      <fieldset id="outside-set" hidden>
-        <legend>Outside for good</legend>
-        <button type="button" class="btn quiet remove" data-remove="outside">Remove<span class="sr"> outside for good</span></button>
-        <label>From<input id="outside" type="date"></label>
-        <div class="hint" id="hint-outside"></div>
-        <div class="warns" id="warn-outside" role="status"></div>
-      </fieldset>
-
-      <div class="warns" id="warn-harden" role="status"></div>
-      <div class="adders" id="adders">
-        <button type="button" class="btn" data-add="mat">Add heat mat</button>
-        <button type="button" class="btn" data-add="pot">Add pot up</button>
-        <button type="button" class="btn" data-add="harden">Add harden off</button>
-        <button type="button" class="btn" data-add="outside">Add outside for good</button>
-      </div>
       <label>Notes<textarea id="notes" rows="3" placeholder="Optional"></textarea></label>
       <button type="button" class="btn danger" id="delete" hidden>Delete planting</button>
     </div>
@@ -107,6 +111,19 @@
       </div>
     </footer>
   </form>
+</dialog>
+
+<dialog id="bulk" aria-labelledby="bulk-title">
+  <header class="sheet-head">
+    <h2 id="bulk-title"></h2>
+    <button type="button" class="btn quiet" id="bulk-cancel">Cancel</button>
+  </header>
+  <div class="preview">
+    <div id="bulk-gantt" tabindex="0" role="region" aria-label="Timelines being edited"></div>
+    <div id="bulk-strip"></div>
+  </div>
+  <div class="sheet-body" id="bulk-body"></div>
+  <footer class="sheet-foot"><button type="button" class="btn primary" id="bulk-save">Save</button></footer>
 </dialog>
 
 <dialog id="ranges" aria-labelledby="ranges-title">

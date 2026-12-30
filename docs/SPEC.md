@@ -411,6 +411,21 @@ Every crop shows its own guides from the table, plus these general guides:
 | Tomatoes | Pot up at the first true leaf. Starting too early gives leggy, root-bound plants. Bring in below 60°F while hardening off (UNH). | [UNH](https://extension.unh.edu/resource/growing-vegetables-tomatoes-fact-sheet-1), [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/tomatoes/tomatoes-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/tomatoes) |
 | Watermelon | Start no more than a month ahead. Do not disturb the roots. | [Johnny's](https://www.johnnyseeds.com/growers-library/vegetables/watermelons/watermelons-key-growing-information.html) | [Almanac](https://www.almanac.com/plant/watermelons) |
 
+## Editor order
+
+Transplant is at the top because suggestions count back from it. The form then runs backward in time: outside for good, harden off, pot up, heat mat, start seeds. A stage not added yet is a line at its place, showing the date it would add.
+
+## Edit several
+
+"Edit several", under the plan's legend, puts a checkbox beside each planting. "Edit" then opens all the ticked ones together: their timelines and the tray counts on top, updating with every change, and one list of edits below. Nothing is saved until Save. Undo is offered right after saving.
+
+- Move every date: a day or a week at a time, either way.
+- A date field shows the date they share. If they differ it is empty and the range is shown. A date entered is given to all of them.
+- A new transplant date leaves the other dates alone unless "Move their other dates with it" is checked.
+- Adding a stage gives each planting its own suggested date. Pot up is only added where the container is smaller than the crop's usual one.
+- In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
+- Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, notes), so the order they are entered in doesn't matter.
+
 ## Frost lookup
 
 ZIP → the three nearest NOAA stations within 50 miles → the user taps one → both frost dates are filled in. Nothing changes until then.
