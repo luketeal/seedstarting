@@ -226,7 +226,7 @@ function legend(plants, frost, now) {
 }
 
 // What's short is the space, not the trays.
-const needs = (what, n) => `Need ${what} for ${num(n)} more ${n > 1 ? 'trays' : 'tray'}`;
+const shortOn = (what, n) => `Short on ${what} for ${trayText(n)}`;
 
 function renderSummary(plants, ranges, mats) {
   const el = $('summary');
@@ -236,8 +236,8 @@ function renderSummary(plants, ranges, mats) {
     const at = ranges.filter((r) => r.total === peak);
     const bad = ranges.filter((r) => over(r.total));
     if (bad.length) {
-      el.append(h('p', { className: 'peak over' }, `${needs('lights', peak - state.capacity)}, ${span(at[0].from, at[0].to)}`));
-      el.append(h('p', {}, `You’ll have ${trayText(peak)} and lights for ${num(state.capacity)}.${bad.length > 1 ? ` ${bad.length} date ranges are over.` : ''}`));
+      el.append(h('p', { className: 'peak over' }, `${shortOn('lights', peak - state.capacity)}, ${span(at[0].from, at[0].to)}`));
+      el.append(h('p', {}, `You’ll have ${trayText(peak)} and room for ${num(state.capacity)}.${bad.length > 1 ? ` ${bad.length} date ranges are over.` : ''}`));
     } else {
       el.append(h('p', { className: 'peak' }, `Up to ${trayText(peak)}, ${span(at[0].from, at[0].to)}`));
       if (state.capacity != null) el.append(h('p', {}, `It all fits under your lights, which hold ${trayText(state.capacity)}.`));
@@ -246,7 +246,7 @@ function renderSummary(plants, ranges, mats) {
   if (mats.length) {
     const { total, from, to } = worstOf(mats);
     const short = over(total, state.mats);
-    const text = short ? needs('heat mats', total - state.mats) : `Heat mats: up to ${trayText(total)}`;
+    const text = short ? shortOn('heat mats', total - state.mats) : `Heat mats: up to ${trayText(total)}`;
     el.append(h('p', { className: short ? 'over' : '' }, `${text}, ${span(from, to)}.`));
   }
   const missing = [state.capacity == null && 'how many trays fit under your lights', mats.length && state.mats == null && 'how many fit on your heat mats', !state.frostAvg && 'your last frost'].filter(Boolean);
@@ -345,7 +345,7 @@ function paperList(plants, ranges, mats) {
   })]));
   const add = (date, item) => days.set(date, [item, ...(days.get(date) || [])]);
   const flag = (name, all, room) => all.filter((r) => over(r.total, room)).forEach((r) => add(calc.toISO(r.from),
-    h('li', { className: 'bad' }, `${needs(name, r.total - room)}, ${span(r.from, r.to)}`)));
+    h('li', { className: 'bad' }, `${shortOn(name, r.total - room)}, ${span(r.from, r.to)}`)));
   flag('lights', ranges, state.capacity);
   flag('heat mats', mats, state.mats);
   if (state.frostAvg) add(state.frostAvg, h('li', { className: 'mark' }, 'Average last frost'));
@@ -643,7 +643,7 @@ function refresh() {
 // The worst shortage on dates the plantings being edited are part of.
 function shortfall(name, all, own, room) {
   const r = own.length && worstOf(all.filter((x) => over(x.total, room) && x.to >= own[0].from && x.from <= own.at(-1).to));
-  return r ? `${needs(name, r.total - room)}, ${span(r.from, r.to)}` : null;
+  return r ? `${shortOn(name, r.total - room)}, ${span(r.from, r.to)}` : null;
 }
 
 // The planting being edited, drawn against the rest of the plan as dates are filled in.
