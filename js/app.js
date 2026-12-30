@@ -202,12 +202,15 @@ function render() {
   fitNumbers();
 }
 
-// Hide a tray number when its slot is too narrow to read. The dates sheet always has them all.
+// Shrink a tray number when its slot is narrow, and hide it when even that won't fit. The dates sheet always has them all.
 function fitNumbers() {
   for (const seg of document.querySelectorAll('.strip .seg')) {
     // The printed page is not laid out yet, so use its width on portrait paper.
     const width = seg.closest('#paper') ? (parseFloat(seg.style.width) / 100) * 460 : seg.clientWidth;
-    seg.textContent = width >= seg.dataset.n.length * 9 + 3 ? seg.dataset.n : '';
+    const fits = (digit) => width >= seg.dataset.n.length * digit + 2;
+    const full = fits(9.5);
+    seg.classList.toggle('small', !full);
+    seg.textContent = full || fits(7.5) ? seg.dataset.n : '';
   }
 }
 
