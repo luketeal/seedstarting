@@ -37,6 +37,31 @@ export const traysFor = (plants, per) => Math.ceil((2 * plants) / per) / 2;
 export const plantsFor = (trays, per) => Math.round(trays * per);
 
 // sizes: [{container, trays, plants}], one entry per container size in a planting.
+// Seeds to sow: one plant per cell, several seeds in each.
+export const SEEDS_PER_CELL = 3;
+export const seedsFor = (p) => totalPlants(p.sizes) * (p.seeds ?? SEEDS_PER_CELL);
+
+// Plants and seeds by crop, then variety. Repeat plantings of a variety are added together.
+// nameOf gives a planting's crop name. Spelling differences in capitals or spaces don't split a line.
+export function seedList(plantings, nameOf) {
+  const crops = new Map();
+  const at = (map, name) => {
+    const key = name.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!map.has(key)) map.set(key, { name: name.trim(), plants: 0, seeds: 0 });
+    return map.get(key);
+  };
+  for (const p of plantings) {
+    const crop = at(crops, nameOf(p));
+    crop.varieties ||= new Map();
+    for (const line of [crop, at(crop.varieties, p.variety || '')]) {
+      line.plants += totalPlants(p.sizes);
+      line.seeds += seedsFor(p);
+    }
+  }
+  const sorted = (map) => [...map.values()].sort((a, b) => !a.name - !b.name || a.name.localeCompare(b.name));
+  return sorted(crops).map((c) => ({ ...c, varieties: sorted(c.varieties) }));
+}
+
 export const totalPlants = (sizes) => sizes.reduce((n, s) => n + (s.plants || 0), 0);
 export const lightSpace = (sizes) => sizes.reduce((n, s) => n + s.trays * s.container.spots, 0);
 

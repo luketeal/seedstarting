@@ -100,6 +100,8 @@
         <div id="sizes" class="sizes"></div>
         <p class="total" id="total"></p>
         <button type="button" class="btn" data-size="start">Add another tray size</button>
+        <label>Seeds per cell<input id="seeds-per" type="number" inputmode="numeric" min="1" step="1"></label>
+        <div class="hint" id="hint-seeds"></div>
       </fieldset>
 
       <label>Notes<textarea id="notes" rows="3" placeholder="Optional"></textarea></label>
@@ -136,6 +138,13 @@
   <div class="sheet-body" id="ranges-body"></div>
 </dialog>
 
+<dialog id="seeds" aria-labelledby="seeds-title">
+  <header class="sheet-head">
+    <h2 id="seeds-title">Plants and seeds</h2>
+    <button type="button" class="btn quiet" data-close>Close</button>
+  </header>
+  <div class="sheet-body" id="seeds-body"></div>
+</dialog>
 <dialog id="print" aria-labelledby="print-title">
   <header class="sheet-head">
     <h2 id="print-title">Print</h2>
@@ -144,6 +153,7 @@
   <div class="picks">
     <label><input type="checkbox" id="print-chart" checked>Gantt chart</label>
     <label><input type="checkbox" id="print-list" checked>To-do list</label>
+    <label><input type="checkbox" id="print-seeds">Plants and seeds</label>
   </div>
   <div class="sheet-body"><div class="paper" id="print-preview"></div></div>
   <footer class="sheet-foot"><button type="button" class="btn primary" id="print-now">Print</button></footer>

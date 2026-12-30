@@ -426,6 +426,11 @@ Transplant is at the top because suggestions count back from it. The form then r
 - In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
 - Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, notes), so the order they are entered in doesn't matter.
 
+## Plants and seeds
+
+- Each planting has seeds per cell, 3 unless changed. Seeds = plants × seeds per cell, counting one plant per cell. No germination rates: they differ from one seed lot to the next.
+- "Plants and seeds" on the plan lists both by crop, then variety, with repeat plantings of a variety added together. It is also a print choice, off by default.
+
 ## Home screen and saved data
 
 - `apple-touch-icon.png` is `icon.svg` with square corners at 180 px. iPhone rounds the corners. iOS 26 [opens any site added to the home screen as a web app](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/), so no manifest is needed.
