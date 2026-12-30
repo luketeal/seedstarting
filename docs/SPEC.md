@@ -134,7 +134,7 @@ With room for 3 trays, the app flags May 1 – May 11 as 1 tray over.
 | Plant age | Weeks from start to transplant, rounded, fall outside the crop's "no age warning" range |
 | Date order | Dates are out of sequence |
 | No hardening off | Quiet note in the editor only |
-| Over capacity | Trays needing light, or trays on heat mats, exceed trays that fit. Shows the date range and how many over |
+| Over capacity | Trays needing light, or trays on heat mats, exceed trays that fit. Worded as the space that is short, e.g. "Short on lights for 2 trays, Apr 10 – Apr 30" |
 
 - Warnings show on the plan under the planting, and in the editor beside the date they are about, with links to the sources for the limit.
 - Frost warnings only apply when the frost date is within 26 weeks of the transplant date.
