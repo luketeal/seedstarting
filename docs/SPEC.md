@@ -164,14 +164,22 @@ Trays     1  2          3      4!   2
 - Two green lines mark spring frost: dashed for the average last frost, solid for the safe one (10% chance of a later frost). Each shows only when it falls within the chart, and is named with its date in the legend. The patterns keep them apart in black and white.
 - The tray row is numbers, not a separate chart.
 - Tap a bar to edit the planting.
-- Tap a tray count to see its exact dates and the plantings using the space.
+- Tap a tray count to see which plantings are using that space, and step to the dates before and after.
 
-**Print**: opens a preview with a checkbox each for the Gantt chart and the to-do list. Either or both can be printed, each starting on its own page.
+**To-do**: a page with every job in date order, one month at a time.
+
+- Shortages of lights and heat mats come first, with the trays and dates. It states the gap, not how to fix it.
+- The month calendar has a dot on days with something left to do, and shades every day that is short. Tap a day to jump to it.
+- It opens on the current month, or the first with a job if the season hasn't begun.
+- Jobs have a box to tick. Ticking changes no dates. Jobs past their date and not ticked are also listed at the top as overdue.
+- Ticks are saved on the planting by stage (`done`). Removing a stage forgets its tick, and copies start with none.
+
+**Print**: opens a preview with a checkbox each for the Gantt chart and the to-do calendar. Either or both can be printed, each starting on its own page.
 
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
-- List: every action in date order with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Over-capacity ranges and the average last frost are included.
+- To-do calendar: one page per month with something in it, the calendar on top and that month's jobs below with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Calendar days show counts such as "Start 9". Short days have a thick border and "!", for black and white printers. Shortages and both frost dates are listed.
 
-**Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), Plants and seeds, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
+**Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), To-do, Plants and seeds, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
 
 ### 2. Add/edit planting
 
@@ -457,9 +465,7 @@ ZIP → the three nearest NOAA stations within 50 miles → the user taps one �
 
 ## Later
 
-Dragging bars to change dates.
-
-To-do list, planned vs. actual dates, copy last year's plan, calendar export, device sync.
+See [IDEAS.md](IDEAS.md).
 
 ## Assumptions
 
