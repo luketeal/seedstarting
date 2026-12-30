@@ -93,8 +93,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .harden::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--ground) 3px 5px); }
 .outside { background: var(--out); }
 .track .end { z-index: 2; width: .25rem; margin-left: -.125rem; background: var(--ink); top: -.1875rem; bottom: -.1875rem; }
+.track .end.sow { width: .75rem; height: .75rem; margin-left: -.375rem; top: .125rem; bottom: auto; transform: rotate(45deg); }
 .swatch { display: inline-block; position: relative; width: 1.125rem; height: .75rem; vertical-align: -.0625rem; margin-right: .375rem; }
 .swatch.end { width: .25rem; background: var(--ink); }
+.swatch.end.sow { width: .625rem; height: .625rem; transform: rotate(45deg); vertical-align: -.03rem; margin-inline: .125rem .5rem; }
 .swatch.frost { width: 0; border-left: 2px dashed var(--out); height: 1rem; }
 .swatch.frost.safe { border-left-style: solid; }
 .swatch.today { width: 0; border-left: 2px solid var(--ink); height: 1rem; }
@@ -149,6 +151,12 @@ textarea { height: auto; padding: .625rem .75rem; line-height: 1.4; resize: vert
 input[type=date] { -webkit-appearance: none; appearance: none; }
 input::-webkit-date-and-time-value { text-align: left; }
 input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--over); }
+.for-trays { display: contents; }
+.how { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: .625rem; overflow: hidden; }
+.how label { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding: .25rem .5rem; font-size: .9375rem; font-weight: 600; text-align: center; color: var(--muted); background: var(--surface); cursor: pointer; touch-action: manipulation; }
+.how label:has(:checked) { background: var(--accent); color: var(--on-accent); }
+.how label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: .625rem; }
+.how input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 .hint { font-size: .875rem; color: var(--muted); }
 .hint:empty, .error:empty { display: none; }

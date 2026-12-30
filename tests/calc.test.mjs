@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CROPS, CONTAINERS, WIDER } from '../js/data.js';
+import { CROPS, CONTAINERS, WIDER, SOW } from '../js/data.js';
 import { SOURCES, GENERAL, GUIDES } from '../js/guides.js';
 import * as c from '../js/calc.js';
 
@@ -82,7 +82,7 @@ test('crops with no suggested timing or container give no suggestions', () => {
 });
 
 test('every crop has germination days, and the later date is the default', () => {
-  for (const k of CROPS) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
+  for (const k of CROPS.filter((x) => x.sprout || x.weeks)) assert.ok(k.sprout[0] > 0 && k.sprout[0] <= k.sprout[1] && k.sproutFrom, k.id);
   assert.deepEqual(c.matRange(crop('peppers'), '2027-03-20'), ['2027-03-27', '2027-04-03']);
   assert.equal(c.matRange(null, '2027-03-20'), null);
 });
@@ -299,4 +299,49 @@ test('the year of a frost date is ignored', () => {
   assert.equal(c.frostSeason('2026-12-30', ['2026-04-18', '2027-05-01']), 2027);
   assert.deepEqual(c.frostIn({ frostAvg: '2026-05-04', frostSafe: '' }, 2027), { frostAvg: '2027-05-04', frostSafe: '' });
   assert.deepEqual(c.frostIn({ frostAvg: '2024-02-29', frostSafe: '2020-12-20' }, 2027), { frostAvg: '2027-02-28', frostSafe: '2026-12-20' });
+});
+
+test('sowing in the garden has a date, no trays, and its own to-do', () => {
+  const p = { id: 's', crop: 'cucumber', transplant: '2027-05-26', sow: true, sizes: [], seeds: null };
+  const tray = { id: 't', crop: 'tomatoes', start: '2027-04-10', transplant: '2027-05-22', sizes: one('c72', 72, 1) };
+  assert.deepEqual([c.lightSpans(p), c.matSpans({ ...p, mat: '2027-06-01' }), c.orderNotes(p)], [[], [], []]);
+  assert.deepEqual(c.trayRanges([p, tray]).map((r) => r.total), c.trayRanges([tray]).map((r) => r.total));
+  assert.deepEqual(c.toDos([p, tray]).map((d) => [d.date, ...d.jobs.map((j) => j.kind)]), [['2027-04-10', 'start'], ['2027-05-22', 'transplant'], ['2027-05-26', 'sow']]);
+  assert.equal(c.seedsFor(p), 0);
+  assert.equal(c.seedsFor({ ...p, seeds: 40 }), 40);
+  assert.deepEqual(c.keepDone({ ...p, done: { start: true, transplant: true, sow: true } }), { sow: true });
+  assert.deepEqual(c.keepDone({ ...tray, done: { start: true, sow: true } }), { start: true });
+  const moved = c.bulkEdit(p, { days: 7, add: { harden: true }, dates: { start: '2027-01-01' }, seeds: 5, notes: 'x' }, () => '2027-01-01');
+  assert.deepEqual(moved, { ...p, place: undefined, transplant: '2027-06-02', notes: 'x' });
+});
+
+test('sowing suggestions and warnings', () => {
+  const frost = { frostAvg: '2027-05-16', frostSafe: '2027-05-28' };
+  assert.deepEqual(c.sowRange(crop('cucumber'), frost), ['2027-05-23', '2027-05-30']);
+  assert.deepEqual(c.sowRange(crop('peas'), frost), ['2027-04-18', '2027-05-02']);
+  assert.deepEqual(c.sowRange(crop('beans'), frost), ['2027-05-16', '2027-05-28']);
+  assert.deepEqual(c.sowRange(crop('beans'), { frostAvg: '2027-05-16', frostSafe: '' }), ['2027-05-16']);
+  assert.equal(c.sowRange(crop('tomatoes'), frost), null);
+  assert.equal(c.sowRange(crop('peas'), { frostAvg: '', frostSafe: '' }), null);
+  const kinds = (id, transplant) => c.warnings(crop(id), { transplant, sow: true, sizes: [] }, frost).map((w) => [w.kind, w.ok, w.by].filter(Boolean).join(' '));
+  assert.deepEqual(kinds('peas', '2027-04-04'), []); // 6 weeks before, which Vermont allows
+  assert.deepEqual(kinds('peas', '2027-04-03'), ['early 2027-04-04 uvmPlanting']);
+  assert.deepEqual(kinds('melons', '2027-05-20'), ['early 2027-05-23 cornellMelons']);
+  assert.deepEqual(kinds('beans', '2027-05-20'), ['frost']);
+  assert.deepEqual(kinds('beans', '2027-05-28'), []);
+  assert.deepEqual(kinds('larkspur', '2027-03-01'), []); // "as soon as the soil can be worked"
+  assert.deepEqual(kinds('tomatoes', '2027-04-01'), []);
+});
+
+test('sowing data is complete and names real sources', () => {
+  for (const [id, s] of Object.entries(SOW)) {
+    assert.ok(crop(id), id);
+    assert.ok(SOURCES[s.by], `${id} ${s.by}`);
+    assert.ok(s.weeks || s.note, id);
+    for (const k of [s.soilBy, s.earliestBy]) if (k) assert.ok(SOURCES[k], `${id} ${k}`);
+    if (s.weeks) assert.ok(s.weeks[0] <= s.weeks[1], id);
+    if (s.earliest != null) assert.ok(s.earliest < s.weeks[0] && s.earliestBy, id);
+  }
+  for (const k of CROPS.filter((x) => x.sown)) assert.ok(SOW[k.id], k.id);
+  assert.equal(new Set(Object.values(SOURCES).map(([, url]) => url)).size, Object.keys(SOURCES).length);
 });

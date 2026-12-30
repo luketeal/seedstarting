@@ -311,7 +311,7 @@ All from Johnny's, read 2026-12-30. A dash means Johnny's gives nothing, so the 
 | Stevia | 6–8 | On last frost | 7–21 | — | guide |
 | Thyme | 8–10 | 1 week after | 14–21 | — | calculator |
 
-Mint: early spring, young plants can take some freezing. Cilantro and dill: Johnny's recommends sowing in the garden.
+Mint: early spring, young plants can take some freezing. Cilantro and dill: Johnny's recommends sowing in the garden. See Sowing in the garden.
 
 ### Flowers
 
@@ -439,6 +439,24 @@ Every crop shows its own guides from the table, plus these general guides:
 ## Editor order
 
 Transplant is at the top because suggestions count back from it. The form then runs backward in time: outside for good, harden off, pot up, heat mat, start seeds. A stage not added yet is a line at its place, showing the date it would add.
+
+## Sowing in the garden
+
+A planting is either started in trays or sown in the garden. The choice is at the top of the editor. A new planting of a crop that is nearly always sown (beans, carrots, dill and so on, marked `sown` in `js/data.js`) switches to sowing by itself until the user picks one.
+
+- Sown plantings have a crop, variety, garden, date, notes and an optional number of seeds. They use no trays, light or heat mat, and have no other stages. In the saved plan: `sow: true`, the date in `transplant`, `sizes: []`, and `seeds` as a total or null.
+- Chart: a diamond on the date. To-do: "Sow Carrots, Bolero. 400 seeds". Plants and seeds counts the seeds only if a number was entered.
+- Edit several: dates, garden and notes apply to both kinds. Stages, start dates and seeds per cell apply only to those in trays.
+- Suggested dates are in `SOW` in `js/data.js`, as weeks from **average** last frost, each with its source. Where a source says only "after last frost", both the average and safe dates are offered. Where it gives no weeks, its words are shown and the user types a date.
+- A date is called early only if it is before the earliest any source allows. There is no such warning where a source says "as soon as the soil can be worked".
+
+Sources, in order of preference:
+
+1. Extension services for vegetables: Colorado State, Vermont (UVM), Cornell, Purdue, UNH. Colorado's weeks are used where it lists the crop, because it names the average last frost. Purdue counts from its 10% ("safe") date, about two weeks after the average, so its 4 to 6 weeks before is entered as 2 to 4 before average. UVM does not say which frost date it means.
+2. Johnny's flower guide.
+3. Seed and plant sellers for what is left: Botanical Interests, then Bonnie Plants. Read on their pages: arugula, basil, chives, dill, thyme, parsley (earliest), zinnia, marigold, nasturtium, sweet pea, poppy. The site limited further requests, so these came from search summaries of its pages and have not been checked word for word: chamomile, cilantro, alyssum, bachelor's button, bells of Ireland, black-eyed Susan, calendula (earliest), clarkia, larkspur, lupine, Mexican sunflower, nigella, pincushion flower, salvia. Bonnie's parsley and cilantro are also from summaries. Gurney's gives only "after frost" for cilantro and no weeks for the other herbs.
+
+No date was found for bee balm, cardoon, catnip, lavender, lemon balm, marjoram, mint, oregano, rosemary, sage, stevia or artichoke.
 
 ## Edit several
 

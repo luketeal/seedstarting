@@ -4,12 +4,13 @@ Short notes so they aren't lost. In the order agreed so far, then the rest in no
 
 ## Next
 
-1. **Help me fit it.** For a shortage, suggest changes that would close it, such as starting a planting a week earlier. Goes under the shortage summary on the To-do page. Never changes the plan by itself.
+1. **Help me fit it.** For a shortage, suggest changes that would close it, such as starting a planting a week earlier. Goes under the shortage summary on the To-do page. Can also suggest sowing a crop in the garden instead, but only ones that Purdue lists as working either way (such as cucumber, squash, pumpkins, beets, chard, kale, lettuce and spinach), never ones it lists as typically transplanted (tomatoes, peppers, eggplant, melons). Never changes the plan by itself.
 
 ## Done
 
 - **To-do page**, on screen and printed.
 - **Gardens**, each with its own frost dates.
+- **Sow in the garden**, with no trays or light space.
 
 ## Later
 

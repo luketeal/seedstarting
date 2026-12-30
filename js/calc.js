@@ -1,5 +1,5 @@
 // Pure planning rules. Dates are 'YYYY-MM-DD' strings; days are whole-day numbers (UTC).
-import { HARDEN_DAYS, OUTSIDE_DAYS, WIDER } from './data.js';
+import { HARDEN_DAYS, OUTSIDE_DAYS, WIDER, SOW } from './data.js';
 
 export const toDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
 export const toISO = (day) => new Date(day * 864e5).toISOString().slice(0, 10);
@@ -13,6 +13,17 @@ export function startRange(crop, transplant) {
 export function setOutRange(crop, lastFrost) {
   if (!crop?.setOut || !lastFrost) return null;
   return crop.setOut.map((w) => addDays(lastFrost, 7 * w));
+}
+
+// A planting with `sow` goes straight in the garden: `transplant` is the day it is sown, and it has no
+// start date, trays or stages.
+export const firstDay = (p) => (p.sow ? p.transplant : p.start);
+// Sources that only say "after last frost" give the average and safe dates.
+export function sowRange(crop, { frostAvg, frostSafe }) {
+  const s = SOW[crop?.id];
+  if (!s?.weeks || !frostAvg) return null;
+  if (s.after) return [frostAvg, frostSafe].filter((d) => d >= frostAvg);
+  return s.weeks.map((w) => addDays(frostAvg, 7 * w));
 }
 
 // Only suggested when some of the chosen cells are smaller than the crop typically needs.
@@ -39,7 +50,8 @@ export const plantsFor = (trays, per) => Math.round(trays * per);
 // sizes: [{container, trays, plants}], one entry per container size in a planting.
 // Seeds to sow: one plant per cell, several seeds in each.
 export const SEEDS_PER_CELL = 3;
-export const seedsFor = (p) => totalPlants(p.sizes) * (p.seeds ?? SEEDS_PER_CELL);
+// Seeds sown in the garden are counted only if a number was entered.
+export const seedsFor = (p) => (p.sow ? p.seeds || 0 : totalPlants(p.sizes) * (p.seeds ?? SEEDS_PER_CELL));
 
 // Plants and seeds by crop, then variety. Repeat plantings of a variety are added together.
 // nameOf gives a planting's crop name. Spelling differences in capitals or spaces don't split a line.
@@ -67,6 +79,7 @@ export const lightSpace = (sizes) => sizes.reduce((n, s) => n + s.trays * s.cont
 
 // Tray spots a planting uses, as [{from, to, trays}] with `to` exclusive (day numbers).
 export function lightSpans(p) {
+  if (p.sow) return [];
   const start = toDay(p.start);
   const transplant = toDay(p.transplant);
   const end = p.outside ? Math.min(toDay(p.outside), transplant) : transplant;
@@ -80,7 +93,7 @@ export function lightSpans(p) {
 
 // Tray spots on heat mats. Mats sit under the lights, so lightSpans counts these trays too.
 export function matSpans(p) {
-  if (!p.mat) return [];
+  if (p.sow || !p.mat) return [];
   const from = toDay(p.start);
   const to = Math.min(...[p.mat, p.potUp?.date, p.outside, p.transplant].filter(Boolean).map(toDay));
   return from < to ? [{ from, to, trays: lightSpace(p.sizes) }] : [];
@@ -107,14 +120,14 @@ export function trayRanges(plantings, spansOf = lightSpans) {
 
 // Everything to do, by date: [{date, jobs: [{kind, planting}]}].
 // The stage each job belongs to. A planting's `done` has the jobs that are ticked: { start: true }.
-const JOB_STAGE = { start: 'start', mat: 'mat', pot: 'potUp', harden: 'harden', outside: 'outside', transplant: 'transplant' };
+const JOB_STAGE = { sow: 'sow', start: 'start', mat: 'mat', pot: 'potUp', harden: 'harden', outside: 'outside', transplant: 'transplant' };
 // Ticks for stages the planting still has.
-export const keepDone = (p) => Object.fromEntries(Object.keys(p.done || {}).filter((k) => p[JOB_STAGE[k]]).map((k) => [k, true]));
+export const keepDone = (p) => Object.fromEntries(Object.keys(p.done || {}).filter((k) => p[JOB_STAGE[k]] && (!p.sow || k === 'sow')).map((k) => [k, true]));
 
 export function toDos(plantings) {
-  const jobs = plantings.flatMap((p) => [
+  const jobs = plantings.flatMap((p) => (p.sow ? [['sow', p.transplant]] : [
     ['start', p.start], ['mat', p.mat], ['pot', p.potUp?.date], ['harden', p.harden], ['outside', p.outside], ['transplant', p.transplant],
-  ].map(([kind, date], order) => ({ kind, date, order, planting: p })).filter((j) => j.date));
+  ]).map(([kind, date], order) => ({ kind, date, order, planting: p })).filter((j) => j.date));
   jobs.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
   const days = [];
   for (const { kind, date, planting } of jobs) {
@@ -126,6 +139,7 @@ export function toDos(plantings) {
 
 // Plain-language notes about dates that are out of sequence. These never block saving.
 export function orderNotes(p) {
+  if (p.sow) return [];
   const notes = [];
   const { start, transplant, harden, outside, mat } = p;
   const pot = p.potUp?.date;
@@ -150,6 +164,11 @@ export function orderNotes(p) {
 // edits: { days, along, dates: {}, add: {}, remove: {}, seeds, notes }. suggest(stage, planting) fills in added stages.
 export const NOTE = '[current note]';
 export function bulkEdit(p, edits, suggest) {
+  if (p.sow) {
+    // Only the parts that make sense without trays.
+    const { days = 0, dates = {}, place = p.place, notes } = edits;
+    return { ...p, place, transplant: dates.transplant || addDays(p.transplant, days), notes: notes == null ? p.notes : notes.split(NOTE).join(p.notes || '').trim() };
+  }
   const { days = 0, along, dates = {}, add = {}, remove = {}, place, seeds, notes } = edits;
   const move = (x, n) => {
     const by = (d) => d && addDays(d, n);
@@ -194,7 +213,8 @@ export function stationsFor(file, zip) {
 export function warnings(crop, p, { frostAvg, frostSafe }) {
   const found = [];
   if (!crop || !p.transplant) return found;
-  const limits = { weeks: crop.weeks, earliest: crop.setOut?.[0], ...WIDER[crop.id] };
+  const { weeks: sowWeeks, ...sow } = SOW[crop.id] || {};
+  const limits = p.sow ? { earliest: sowWeeks?.[0], earliestBy: sow.by, ...sow } : { weeks: crop.weeks, earliest: crop.setOut?.[0], ...WIDER[crop.id] };
   const { start, transplant, outside } = p;
 
   if (start && limits.weeks) {
@@ -218,6 +238,6 @@ export function warnings(crop, p, { frostAvg, frostSafe }) {
       if (p[at] < frostSafe) found.push({ at, kind: 'frost' });
     }
   }
-  if (!p.harden) found.push({ at: 'harden', kind: 'noHarden', quiet: true });
+  if (!p.sow && !p.harden) found.push({ at: 'harden', kind: 'noHarden', quiet: true });
   return found;
 }
