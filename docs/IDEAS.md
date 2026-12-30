@@ -9,7 +9,7 @@ Short notes so they aren't lost. In the order agreed so far, then the rest in no
 ## Done
 
 - **To-do page**, on screen and printed.
-- **Places**, for gardens with different frost dates.
+- **Gardens**, each with its own frost dates.
 
 ## Later
 
