@@ -80,6 +80,20 @@ export function trayRanges(plantings, spansOf = lightSpans) {
   return ranges;
 }
 
+// Everything to do, by date: [{date, jobs: [{kind, planting}]}].
+export function toDos(plantings) {
+  const jobs = plantings.flatMap((p) => [
+    ['start', p.start], ['mat', p.mat], ['pot', p.potUp?.date], ['harden', p.harden], ['outside', p.outside], ['transplant', p.transplant],
+  ].map(([kind, date], order) => ({ kind, date, order, planting: p })).filter((j) => j.date));
+  jobs.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
+  const days = [];
+  for (const { kind, date, planting } of jobs) {
+    if (days.at(-1)?.date !== date) days.push({ date, jobs: [] });
+    days.at(-1).jobs.push({ kind, planting });
+  }
+  return days;
+}
+
 // Plain-language notes about dates that are out of sequence. These never block saving.
 export function orderNotes(p) {
   const notes = [];

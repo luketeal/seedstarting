@@ -1,6 +1,6 @@
 # Seed starting planner: v1 spec
 
-Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Stage 2 adds the list view, info panel, remaining warnings and ZIP lookup.
+Status: stage 1 built (plantings, Gantt with tray counts, containers, typed frost dates, backup). Print (chart and to-do list) is built. Stage 2 adds the info panel, remaining warnings and ZIP lookup.
 
 ## Goal
 
@@ -155,7 +155,10 @@ Trays     1  2          3      4!   2
 - Tap a bar to edit the planting.
 - Tap a tray count to see its exact dates and the plantings using the space.
 
-**List view**: every action in date order, e.g. "Mar 20: start peppers, 1 tray", with over-capacity ranges flagged. Printable.
+**Print**: opens a preview with a checkbox each for the Gantt chart and the to-do list. Either or both can be printed, each starting on its own page.
+
+- Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
+- List: every action in date order with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Over-capacity ranges and the average last frost are included.
 
 ### 2. Add/edit planting
 

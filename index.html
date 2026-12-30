@@ -20,6 +20,7 @@
 </main>
 <nav class="bar">
   <button type="button" id="open-setup" class="btn">Setup</button>
+  <button type="button" id="open-print" class="btn">Print</button>
   <button type="button" id="add" class="btn primary">Add planting</button>
 </nav>
 
@@ -110,6 +111,19 @@
   <div class="sheet-body" id="ranges-body"></div>
 </dialog>
 
+<dialog id="print" aria-labelledby="print-title">
+  <header class="sheet-head">
+    <h2 id="print-title">Print</h2>
+    <button type="button" class="btn quiet" data-close>Close</button>
+  </header>
+  <div class="picks">
+    <label><input type="checkbox" id="print-chart" checked>Gantt chart</label>
+    <label><input type="checkbox" id="print-list" checked>To-do list</label>
+  </div>
+  <div class="sheet-body"><div class="paper" id="print-preview"></div></div>
+  <footer class="sheet-foot"><button type="button" class="btn primary" id="print-now">Print</button></footer>
+</dialog>
+
 <dialog id="setup" aria-labelledby="setup-title">
   <header class="sheet-head">
     <h2 id="setup-title">Setup</h2>
@@ -157,6 +171,7 @@
     <button type="button" class="btn primary" id="ask-yes">Yes</button>
   </div>
 </dialog>
+<div class="paper" id="paper"></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
