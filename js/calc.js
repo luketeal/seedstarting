@@ -150,7 +150,7 @@ export function orderNotes(p) {
 // edits: { days, along, dates: {}, add: {}, remove: {}, seeds, notes }. suggest(stage, planting) fills in added stages.
 export const NOTE = '[current note]';
 export function bulkEdit(p, edits, suggest) {
-  const { days = 0, along, dates = {}, add = {}, remove = {}, seeds, notes } = edits;
+  const { days = 0, along, dates = {}, add = {}, remove = {}, place, seeds, notes } = edits;
   const move = (x, n) => {
     const by = (d) => d && addDays(d, n);
     return { ...x, start: by(x.start), transplant: by(x.transplant), mat: by(x.mat), harden: by(x.harden), outside: by(x.outside), potUp: x.potUp && { ...x.potUp, date: by(x.potUp.date) } };
@@ -164,6 +164,7 @@ export function bulkEdit(p, edits, suggest) {
     // Potting up needs a container, so a date alone can't add it.
     if (dates[k]) q[k] = k === 'potUp' ? q.potUp && { ...q.potUp, date: dates[k] } : dates[k];
   }
+  if (place) q.place = place;
   if (seeds) q.seeds = seeds;
   if (q.done) q.done = keepDone(q);
   if (notes != null) q.notes = notes.split(NOTE).join(p.notes || '').trim();
