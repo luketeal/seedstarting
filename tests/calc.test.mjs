@@ -257,3 +257,15 @@ test('shared notes can keep each current note', () => {
   assert.equal(note('Front bed', 'New'), 'New');
   assert.equal(note('Front bed', ''), '');
 });
+
+test('seeds: 3 per cell unless the planting says otherwise, listed by crop then variety', () => {
+  const p = (cropName, variety, plants, seeds) => ({ cropName, variety, seeds, sizes: [{ plants, trays: 1 }] });
+  assert.equal(c.seedsFor(p('x', '', 72)), 216);
+  assert.equal(c.seedsFor(p('x', '', 72, 1)), 72);
+  const list = c.seedList([p('Tomatoes', 'Sungold', 36), p('Onions', '', 10), p('Tomatoes', '', 5), p('Tomatoes', ' sungold', 4, 1), p('Tomatoes', 'Amish Paste', 2)], (x) => x.cropName);
+  assert.deepEqual(list, [
+    { name: 'Onions', plants: 10, seeds: 30, varieties: [{ name: '', plants: 10, seeds: 30 }] },
+    { name: 'Tomatoes', plants: 47, seeds: 133, varieties: [
+      { name: 'Amish Paste', plants: 2, seeds: 6 }, { name: 'Sungold', plants: 40, seeds: 112 }, { name: '', plants: 5, seeds: 15 }] },
+  ]);
+});

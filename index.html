@@ -15,14 +15,15 @@
 </head>
 <body>
 <main>
-  <h1 id="plan-name">Seed starting</h1>
+  <header class="top-bar">
+    <button type="button" id="open-menu" class="btn quiet" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <h1 id="plan-name">Seed starting</h1>
+  </header>
   <p id="banner" role="alert" hidden></p>
   <section id="summary" aria-live="polite"></section>
   <section id="plan" aria-label="Planting plan"></section>
 </main>
 <nav class="bar" id="bar">
-  <button type="button" id="open-setup" class="btn">Setup</button>
-  <button type="button" id="open-print" class="btn">Print</button>
   <button type="button" id="add" class="btn primary">Add planting</button>
 </nav>
 <div class="bar" id="pick-bar" hidden>
@@ -35,6 +36,18 @@
   <button type="button" class="btn" id="undo">Undo</button>
   <button type="button" class="btn primary" id="undo-ok">OK</button>
 </div>
+
+<dialog id="menu" aria-labelledby="menu-title">
+  <header class="sheet-head">
+    <h2 id="menu-title">Menu</h2>
+    <button type="button" class="btn quiet" data-close>Close</button>
+  </header>
+  <div class="items">
+    <button type="button" id="open-seeds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 14c0-4-2.5-6-7-6 0 4 2.5 6 7 6ZM12 11c0-4 2.5-6 7-6 0 4-2.5 6-7 6Z"/></svg>Plants and seeds</button>
+    <button type="button" id="open-print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7Z"/></svg>Print</button>
+    <button type="button" id="open-setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M13 17h7M14 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM10 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>Setup</button>
+  </div>
+</dialog>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="form" novalidate>
@@ -100,6 +113,8 @@
         <div id="sizes" class="sizes"></div>
         <p class="total" id="total"></p>
         <button type="button" class="btn" data-size="start">Add another tray size</button>
+        <label>Seeds per cell<input id="seeds-per" type="number" inputmode="numeric" min="1" step="1"></label>
+        <div class="hint" id="hint-seeds"></div>
       </fieldset>
 
       <label>Notes<textarea id="notes" rows="3" placeholder="Optional"></textarea></label>
@@ -136,6 +151,13 @@
   <div class="sheet-body" id="ranges-body"></div>
 </dialog>
 
+<dialog id="seeds" aria-labelledby="seeds-title">
+  <header class="sheet-head">
+    <h2 id="seeds-title">Plants and seeds</h2>
+    <button type="button" class="btn quiet" data-close>Close</button>
+  </header>
+  <div class="sheet-body" id="seeds-body"></div>
+</dialog>
 <dialog id="print" aria-labelledby="print-title">
   <header class="sheet-head">
     <h2 id="print-title">Print</h2>
@@ -144,6 +166,7 @@
   <div class="picks">
     <label><input type="checkbox" id="print-chart" checked>Gantt chart</label>
     <label><input type="checkbox" id="print-list" checked>To-do list</label>
+    <label><input type="checkbox" id="print-seeds">Plants and seeds</label>
   </div>
   <div class="sheet-body"><div class="paper" id="print-preview"></div></div>
   <footer class="sheet-foot"><button type="button" class="btn primary" id="print-now">Print</button></footer>

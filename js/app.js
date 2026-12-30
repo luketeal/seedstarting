@@ -27,6 +27,7 @@ function readPlan(text) {
   if (d?.version !== 2 || !Array.isArray(d.plantings) || !Array.isArray(d.containers)) throw new Error('not a plan');
   const isText = (v) => v == null || typeof v === 'string';
   const ok = (p) => isText(p.notes) && p.id && p.crop && isDate(p.start) && isDate(p.transplant) && okSizes(p.sizes)
+    && (p.seeds == null || (Number.isInteger(p.seeds) && p.seeds > 0))
     && (!p.potUp || (isDate(p.potUp.date) && okSizes(p.potUp.sizes)))
     && (!p.mat || isDate(p.mat)) && (!p.harden || isDate(p.harden)) && (!p.outside || isDate(p.outside));
   if (!isText(d.name) || !d.plantings.every(ok) || !d.containers.every((c) => isBox(c) && c.id)) throw new Error('bad plan');
@@ -158,7 +159,7 @@ function render() {
   const ranges = calc.trayRanges(plants);
   const mats = calc.trayRanges(plants, calc.matSpans);
   renderSummary(plants, ranges, mats);
-  $('open-print').hidden = !plants.length;
+  $('open-print').hidden = $('open-seeds').hidden = !plants.length;
   const plan = $('plan');
   if (!plants.length) {
     plan.replaceChildren(h('div', { className: 'empty' },
@@ -254,6 +255,31 @@ function openRanges(ranges, mats) {
   $('ranges').showModal();
 }
 
+// ---------- Plants and seeds ----------
+function seedTable(plants) {
+  const n = (x) => x.toLocaleString('en-US');
+  const line = (cls, name, x) => h('tr', { className: cls }, h('th', { scope: 'row' }, name), h('td', {}, n(x.plants)), h('td', {}, n(x.seeds)));
+  const list = calc.seedList(plants, nameOf);
+  const sum = (k) => list.reduce((t, c) => t + c[k], 0);
+  const col = (text) => h('th', { scope: 'col' }, text);
+  return h('table', { className: 'seed-table' },
+    h('thead', {}, h('tr', {}, col('Crop'), col('Plants'), col('Seeds'))),
+    ...list.map((c) => h('tbody', {}, line('crop', c.name, c),
+      ...(c.varieties.some((v) => v.name) ? c.varieties.map((v) => line('variety', v.name || 'No variety', v)) : []))),
+    h('tfoot', {}, line('crop', 'Total', { plants: sum('plants'), seeds: sum('seeds') })));
+}
+const seedNote = (plants) => {
+  const own = plants.some((p) => (p.seeds ?? calc.SEEDS_PER_CELL) !== calc.SEEDS_PER_CELL);
+  return own ? 'Uses the seeds per cell set on each planting.' : `${calc.SEEDS_PER_CELL} seeds per cell.`;
+};
+function openSeeds() {
+  const plants = inOrder();
+  $('seeds-body').replaceChildren(seedTable(plants), h('p', { className: 'hint' }, `${seedNote(plants)} To change it, open a planting.`));
+  $('seeds').showModal();
+}
+const paperSeeds = (plants) => h('section', {}, paperTitle('plants and seeds'),
+  h('p', { className: 'facts' }, `${seedNote(plants)} Printed ${show(today())}.`), seedTable(plants));
+
 // ---------- Print ----------
 const sizesText = (sizes) => `${calc.totalPlants(sizes)} plants: ${sizes.map((x) => `${trayText(x.trays)}, ${x.container.name}`).join('; ')}`;
 const JOBS = {
@@ -328,6 +354,7 @@ function renderPaper() {
   const pages = () => (plants.length ? [
     $('print-chart').checked ? paperChart(plants, ranges, mats) : null,
     $('print-list').checked ? paperList(plants, ranges, mats) : null,
+    $('print-seeds').checked ? paperSeeds(plants) : null,
   ].filter(Boolean) : []);
   // Notes are printed once, after the last section.
   const withNotes = (list) => { const notes = paperNotes(plants); if (notes) list.at(-1)?.append(notes); return list; };
@@ -449,6 +476,7 @@ function fill(p) {
   $('pot-date').value = p.potUp?.date || '';
   setRows('pot', p.potUp?.sizes || []);
   potFollows = rows.pot.length === 1 && calc.totalPlants(p.sizes) === p.potUp.sizes[0].plants;
+  $('seeds-per').value = p.seeds ?? calc.SEEDS_PER_CELL;
   $('mat').value = p.mat || '';
   $('harden').value = p.harden || '';
   $('outside').value = p.outside || '';
@@ -463,6 +491,7 @@ function read() {
     transplant: $('transplant').value,
     start: $('start').value,
     sizes: rows.start.map((x) => x.get()),
+    seeds: Number($('seeds-per').value),
     mat: on.mat ? $('mat').value : null,
     potUp: on.pot ? { date: $('pot-date').value, sizes: rows.pot.map((x) => x.get()) } : null,
     harden: on.harden ? $('harden').value : null,
@@ -576,6 +605,8 @@ function refresh() {
 
   const total = (sizes) => (sizes.length > 1 ? `Total: ${calc.totalPlants(sizes)} plants in ${trayText(sizes.reduce((n, x) => n + (x.trays || 0), 0))}` : '');
   $('total').textContent = total(v.sizes);
+  const cells = calc.totalPlants(v.sizes);
+  $('hint-seeds').textContent = cells && v.seeds > 0 ? `${calc.seedsFor(v).toLocaleString('en-US')} seeds for ${cells.toLocaleString('en-US')} cells. Thin to one plant in each.` : '';
   $('pot-total').textContent = on.pot ? total(v.potUp.sizes) : '';
 
   const off = calc.matRange(crop, v.start);
@@ -699,6 +730,7 @@ function savePlanting() {
   need(v.transplant, $('transplant'), 'Choose a transplant date.');
   need(v.start, $('start'), 'Choose a start date.');
   needSizes(rows.start);
+  need(Number.isInteger(v.seeds) && v.seeds > 0, $('seeds-per'), 'Enter seeds per cell as a whole number, 1 or more.');
   if (on.mat) need(v.mat, $('mat'), 'Choose when trays come off the heat mat, or remove it.');
   if (v.potUp) {
     need(v.potUp.date, $('pot-date'), 'Choose a pot-up date, or remove potting up.');
@@ -757,7 +789,7 @@ function suggestStage(k, p) {
   if (k === 'mat') return calc.matRange(cropOf(p.crop), p.start)?.[1] || null;
   return (k === 'harden' ? calc.hardenSuggestion : calc.outsideSuggestion)(p.transplant);
 }
-function showBar(id) { for (const x of ['bar', 'pick-bar', 'undo-bar']) $(x).hidden = x !== id; }
+function showBar(id) { for (const x of ['bar', 'pick-bar', 'undo-bar']) $(x).hidden = x !== id; $('open-menu').hidden = id === 'pick-bar'; }
 function startPicking() { picked = new Set(); showBar('pick-bar'); render(); }
 function stopPicking() { picked = null; showBar('bar'); render(); }
 function togglePick(id) { if (!picked.delete(id)) picked.add(id); render(); $('plan').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
@@ -1006,10 +1038,12 @@ const { built } = $('version').dataset; // set by scripts/collect.sh
 if (built) $('version').textContent = `App updated ${new Date(built).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
 $('crop').append(...Object.entries(CROP_GROUPS).map(([label, list]) => h('optgroup', { label }, ...list.map((c) => h('option', { value: c.id }, c.name)))), h('option', { value: 'other' }, 'Other crop'));
 $('add').onclick = () => openEditor();
-$('open-setup').onclick = openSetup;
-$('open-print').onclick = openPrint;
+$('open-menu').onclick = () => $('menu').showModal();
+$('menu').onclick = (e) => { if (e.target === $('menu')) $('menu').close(); }; // a tap outside the panel
+for (const [id, open] of [['open-seeds', openSeeds], ['open-print', openPrint], ['open-setup', openSetup]]) $(id).onclick = () => { $('menu').close(); open(); };
 $('print-chart').onchange = renderPaper;
 $('print-list').onchange = renderPaper;
+$('print-seeds').onchange = renderPaper;
 $('print-now').onclick = () => window.print();
 addEventListener('beforeprint', renderPaper); // the browser's own print command works too
 $('form').addEventListener('submit', submit);
