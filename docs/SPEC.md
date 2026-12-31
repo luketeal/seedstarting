@@ -182,7 +182,7 @@ Trays     1  2          3      4!   2
 - Suggestions, warnings and frost lines use the planting's own garden. Changing the garden moves no dates.
 - The chart, on screen and printed, is grouped by garden in Setup's order, by start date within each. Each group has its own title, months and frost lines, on one shared time scale so bars line up with the tray counts.
 - To-dos stay in date order and name the garden. Frost dates are listed for gardens that have plantings.
-- Plants and seeds adds up all gardens.
+- Plants, seeds and trays adds up all gardens.
 - Removing a garden that has plantings asks whether to move them to another garden (the default) or delete them.
 
 **Print**: opens a preview with a checkbox each for the Gantt chart, the to-do calendar, plants and seeds, and notes. Any mix can be printed, each starting on its own page except notes, which follow the last one. Notes are on by default, can print alone, and the checkbox shows only when a planting has notes.
@@ -190,7 +190,7 @@ Trays     1  2          3      4!   2
 - Chart: one row per planting, tray counts underneath, and every tray count by date range written out. Stages differ by pattern as well as color, for black and white printers.
 - To-do calendar: one page per month with something in it, the calendar on top and that month's jobs below with a box to tick, e.g. "Start Peppers. 72 plants: 1 tray, 72-cell flat". Calendar days show counts such as "Start 9". Short days have a thick border and "!", for black and white printers. The first and last weeks are filled out with gray days from the months either side, with their counts but not their jobs. Shortages and both frost dates are listed.
 
-**Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), To-do, Plants and seeds, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
+**Banner and pages**: a banner with the menu button and plan name stays at the top of every page. The menu has Home (the plan), To-do, Plants, seeds and trays, Print and Setup. Each page has its own address, so the back button or swipe returns to the plan, where it was scrolled to. Adding or editing plantings still opens over the page with Cancel and Save, without the banner, so half-finished changes are not left by accident.
 
 ### 2. Add/edit planting
 
@@ -470,10 +470,12 @@ No date was found for bee balm, cardoon, catnip, lavender, lemon balm, marjoram,
 - In notes, `[current note]` stands for each planting's own note. Without it, the note is replaced.
 - Edits are worked out from the original plantings in a fixed order (move, transplant, start, stages, seeds per cell, notes), so the order they are entered in doesn't matter.
 
-## Plants and seeds
+## Plants, seeds and trays
+
+Trays by type lists each container with how many are filled over the whole season. Cells are only used once, so nothing is taken off for reuse. A planting that is potted up counts in both sizes. Half trays add up.
 
 - Each planting has seeds per cell, 3 unless changed. Seeds = plants × seeds per cell, counting one plant per cell. No germination rates: they differ from one seed lot to the next.
-- "Plants and seeds" in the menu lists both by crop, then variety, with repeat plantings of a variety added together. It is also a print choice, off by default.
+- "Plants, seeds and trays" in the menu lists plants and seeds by crop, then variety, with repeat plantings of a variety added together. It is also a print choice, off by default.
 
 ## Home screen and saved data
 

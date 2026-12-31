@@ -152,6 +152,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; }
 input::-webkit-date-and-time-value { text-align: left; }
 input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid var(--over); }
 .for-trays { display: contents; }
+.tray-types { margin-top: 2rem; break-inside: avoid; }
 .how { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: .625rem; overflow: hidden; }
 .how label { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding: .25rem .5rem; font-size: .9375rem; font-weight: 600; text-align: center; color: var(--muted); background: var(--surface); cursor: pointer; touch-action: manipulation; }
 .how label:has(:checked) { background: var(--accent); color: var(--on-accent); }

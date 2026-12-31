@@ -347,6 +347,15 @@ function seedTable(plants) {
       ...(c.varieties.some((v) => v.name) ? c.varieties.map((v) => line('variety', v.name || 'No variety', v)) : []))),
     h('tfoot', {}, line('crop', 'Total', { plants: sum('plants'), seeds: sum('seeds') })));
 }
+function trayTable(plants) {
+  const types = calc.trayTypes(plants);
+  if (!types.length) return '';
+  const col = (text) => h('th', { scope: 'col' }, text);
+  return h('div', { className: 'tray-types' }, h('h3', {}, 'Trays by type'),
+    h('table', { className: 'seed-table' }, h('thead', {}, h('tr', {}, col('Type'), col('Trays'))),
+      h('tbody', {}, ...types.map((t) => h('tr', {}, h('th', { scope: 'row' }, t.name), h('td', {}, num(t.trays)))))),
+    h('p', { className: 'hint' }, 'Every tray you fill over the season, since cells are only used once. Plants you pot up count in both sizes.'));
+}
 const seedNote = (plants) => {
   const trays = plants.filter((p) => !p.sow);
   const own = trays.some((p) => (p.seeds ?? calc.SEEDS_PER_CELL) !== calc.SEEDS_PER_CELL);
@@ -355,10 +364,10 @@ const seedNote = (plants) => {
 };
 function openSeeds() {
   const plants = inOrder();
-  $('seeds-body').replaceChildren(seedTable(plants), h('p', { className: 'hint' }, `${seedNote(plants)} To change them, open a planting.`));
+  $('seeds-body').replaceChildren(seedTable(plants), h('p', { className: 'hint' }, `${seedNote(plants)} To change them, open a planting.`), trayTable(plants));
 }
-const paperSeeds = (plants) => h('section', {}, paperTitle('plants and seeds'),
-  h('p', { className: 'facts' }, `${seedNote(plants)} Printed ${show(today())}.`), seedTable(plants));
+const paperSeeds = (plants) => h('section', {}, paperTitle('plants, seeds and trays'),
+  h('p', { className: 'facts' }, `${seedNote(plants)} Printed ${show(today())}.`), seedTable(plants), trayTable(plants));
 
 // ---------- Print ----------
 const sizesText = (sizes) => `${calc.totalPlants(sizes)} plants: ${sizes.map((x) => `${trayText(x.trays)}, ${x.container.name}`).join('; ')}`;
