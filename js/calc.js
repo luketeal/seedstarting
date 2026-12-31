@@ -118,6 +118,27 @@ export function trayRanges(plantings, spansOf = lightSpans) {
   return ranges;
 }
 
+// Trays by type over the whole season. Cells are only used once, so every tray filled counts, and one
+// that is potted up counts in both sizes. Trays kept as they are when the rest are potted up count once.
+export function trayTypes(plantings) {
+  const keyOf = (c) => `${c.per} ${c.name}`;
+  const types = new Map();
+  for (const p of plantings) {
+    const own = new Map();
+    for (const sizes of [p.sizes, p.potUp?.sizes || []]) {
+      const now = new Map();
+      for (const { container: c, trays } of sizes) {
+        const key = keyOf(c);
+        now.set(key, (now.get(key) || 0) + trays);
+        if (!types.has(key)) types.set(key, { name: c.name, per: c.per, trays: 0 });
+      }
+      for (const [key, n] of now) own.set(key, Math.max(own.get(key) || 0, n));
+    }
+    for (const [key, n] of own) types.get(key).trays += n;
+  }
+  return [...types.values()].sort((a, b) => b.per - a.per || a.name.localeCompare(b.name));
+}
+
 // Everything to do, by date: [{date, jobs: [{kind, planting}]}].
 // The stage each job belongs to. A planting's `done` has the jobs that are ticked: { start: true }.
 const JOB_STAGE = { sow: 'sow', start: 'start', mat: 'mat', pot: 'potUp', harden: 'harden', outside: 'outside', transplant: 'transplant' };

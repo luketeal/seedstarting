@@ -345,3 +345,18 @@ test('sowing data is complete and names real sources', () => {
   for (const k of CROPS.filter((x) => x.sown)) assert.ok(SOW[k.id], k.id);
   assert.equal(new Set(Object.values(SOURCES).map(([, url]) => url)).size, Object.keys(SOURCES).length);
 });
+
+test('trays by type counts every tray filled', () => {
+  const p = (start, transplant, sizes, more = {}) => ({ start, transplant, sizes, ...more });
+  const list = [
+    p('2027-03-01', '2027-04-10', one('c72', 72, 2), { outside: '2027-04-07' }),
+    p('2027-04-08', '2027-05-15', one('c72', 36, 0.5)),
+    p('2027-04-10', '2027-05-15', one('c72', 72, 1), { potUp: { date: '2027-05-01', sizes: [...one('p350', 72, 4)] } }),
+    { transplant: '2027-05-15', sow: true, sizes: [] },
+  ];
+  const get = (x) => c.trayTypes(x).map((t) => [t.per, t.trays]);
+  assert.deepEqual(get(list), [[72, 3.5], [18, 4]]);
+  // A tray kept as it is when the others are potted up is filled once.
+  assert.deepEqual(get([p('2027-03-01', '2027-05-01', [...one('c72', 72, 1), ...one('c24', 24, 1)], { potUp: { date: '2027-04-01', sizes: [...one('p350', 72, 4), ...one('c24', 24, 1)] } })]), [[72, 1], [24, 1], [18, 4]]);
+  assert.deepEqual(c.trayTypes([]), []);
+});
